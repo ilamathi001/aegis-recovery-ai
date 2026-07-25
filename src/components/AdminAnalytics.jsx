@@ -1,16 +1,8 @@
 import React, { useState } from 'react';
-import { Users, Shield, FileText, Activity, AlertTriangle, TrendingUp, CheckCircle2, Lock, Eye, X, Heart, Zap, Layers, Download, Check, Plus } from 'lucide-react';
+import { Users, Shield, FileText, Activity, AlertTriangle, TrendingUp, CheckCircle2, Lock, Eye, X, Heart, Zap, Layers, Download, Check, Plus, UserPlus } from 'lucide-react';
 
 export default function AdminAnalytics() {
-  const [selectedPatientChart, setSelectedPatientChart] = useState(null);
-  const [clinicalNotes, setClinicalNotes] = useState([
-    { date: '2026-07-24', author: 'Dr. Vance', note: 'Patient reports mild craving spike during evening commute. Recommended CBT 4-7-8 somatic grounding exercise.' },
-    { date: '2026-07-20', author: 'Sarah Miller, LMFT', note: 'Caregiver alignment session completed. Sarah Jenkins confirmed strong home support network.' }
-  ]);
-  const [newNote, setNewNote] = useState('');
-  const [notice, setNotice] = useState('');
-
-  const patientCohort = [
+  const [patientCohort, setPatientCohort] = useState([
     { 
       id: 'P-104', 
       name: 'Alex Jenkins', 
@@ -23,7 +15,11 @@ export default function AdminAnalytics() {
       sleep: '7.5 hrs',
       stress: '40/100',
       craving: '35/100',
-      milestone: '42 Days Continuous Sobriety'
+      milestone: '42 Days Continuous Sobriety',
+      notes: [
+        { date: '2026-07-24', author: 'Dr. Vance', note: 'Patient reports mild craving spike during evening commute. Recommended CBT 4-7-8 somatic grounding exercise.' },
+        { date: '2026-07-20', author: 'Sarah Miller, LMFT', note: 'Caregiver alignment session completed. Sarah Jenkins confirmed strong home support network.' }
+      ]
     },
     { 
       id: 'P-109', 
@@ -37,7 +33,10 @@ export default function AdminAnalytics() {
       sleep: '5.0 hrs',
       stress: '72/100',
       craving: '68/100',
-      milestone: '14 Days Sobriety'
+      milestone: '14 Days Sobriety',
+      notes: [
+        { date: '2026-07-23', author: 'Dr. Vance', note: 'Cortisol stress elevated due to workplace trigger. Initiated weekly check-in.' }
+      ]
     },
     { 
       id: 'P-112', 
@@ -51,7 +50,10 @@ export default function AdminAnalytics() {
       sleep: '8.2 hrs',
       stress: '20/100',
       craving: '15/100',
-      milestone: '90 Days Sobriety'
+      milestone: '90 Days Sobriety',
+      notes: [
+        { date: '2026-07-21', author: 'Sarah Miller, LMFT', note: '90-Day sobriety milestone achieved! Patient in optimal maintenance stage.' }
+      ]
     },
     { 
       id: 'P-115', 
@@ -65,9 +67,23 @@ export default function AdminAnalytics() {
       sleep: '3.5 hrs',
       stress: '90/100',
       craving: '85/100',
-      milestone: '5 Days Sobriety'
+      milestone: '5 Days Sobriety',
+      notes: [
+        { date: '2026-07-25', author: 'AI Crisis Engine', note: '🚨 Zero-Typing Emergency SOS triggered. Dispatched SAMHSA 988 lifeline payload.' }
+      ]
     }
-  ];
+  ]);
+
+  const [selectedPatientChart, setSelectedPatientChart] = useState(null);
+  const [newNoteText, setNewNoteText] = useState('');
+  const [showAddPatientModal, setShowAddPatientModal] = useState(false);
+  
+  // New Patient Form State
+  const [newPatientName, setNewPatientName] = useState('');
+  const [newPatientRisk, setNewPatientRisk] = useState('Low (15%)');
+  const [newPatientCounsellor, setNewPatientCounsellor] = useState('Dr. Vance');
+
+  const [notice, setNotice] = useState('');
 
   const auditLogs = [
     { id: 'AUD-9021', actor: 'Dr. Vance (Physician)', action: 'PHI Record Access (Alex Jenkins)', timestamp: '2026-07-25 10:14:02', result: 'AUTHORIZED (HIPAA Token RLS)' },
@@ -75,14 +91,59 @@ export default function AdminAnalytics() {
     { id: 'AUD-9023', actor: 'Sarah Jenkins (Caregiver)', action: 'Patient Safety Status Query', timestamp: '2026-07-25 10:35:00', result: 'AUTHORIZED (RBAC Role: Caregiver)' }
   ];
 
-  const handleAddNote = () => {
-    if (!newNote.trim()) return;
-    setClinicalNotes([
-      { date: new Date().toISOString().split('T')[0], author: 'Dr. Vance (Attending)', note: newNote },
-      ...clinicalNotes
-    ]);
-    setNewNote('');
-    setNotice('✓ Added clinical progress note to chart.');
+  // Add New Patient to Cohort
+  const handleAddNewPatient = () => {
+    if (!newPatientName.trim()) return;
+
+    const newP = {
+      id: `P-${116 + patientCohort.length}`,
+      name: newPatientName,
+      risk: newPatientRisk,
+      score: newPatientRisk.includes('High') ? 35 : newPatientRisk.includes('Elevated') ? 55 : 85,
+      status: newPatientRisk.includes('High') ? 'Crisis Agent Triggered' : newPatientRisk.includes('Elevated') ? 'Early Intervention' : 'Stable',
+      counsellor: newPatientCounsellor,
+      lastActive: 'Just now',
+      hrv: '65 ms',
+      sleep: '7.0 hrs',
+      stress: '35/100',
+      craving: '25/100',
+      milestone: '1 Day Sobriety',
+      notes: [
+        { date: new Date().toISOString().split('T')[0], author: 'Dr. Vance', note: 'Initial clinical intake completed. Patient onboarded to Aegis platform.' }
+      ]
+    };
+
+    setPatientCohort([newP, ...patientCohort]);
+    setNewPatientName('');
+    setShowAddPatientModal(false);
+    setNotice(`✓ Added new patient ${newP.name} (${newP.id}) to clinical queue!`);
+    setTimeout(() => setNotice(''), 3500);
+  };
+
+  // Add Clinical Note to Selected Patient Record
+  const handleAddNoteToPatient = () => {
+    if (!newNoteText.trim() || !selectedPatientChart) return;
+
+    const createdNote = {
+      date: new Date().toISOString().split('T')[0],
+      author: 'Dr. Vance (Attending)',
+      note: newNoteText
+    };
+
+    // Update patient record in state array
+    const updatedCohort = patientCohort.map(p => {
+      if (p.id === selectedPatientChart.id) {
+        const updatedNotes = [createdNote, ...(p.notes || [])];
+        const updatedP = { ...p, notes: updatedNotes };
+        setSelectedPatientChart(updatedP);
+        return updatedP;
+      }
+      return p;
+    });
+
+    setPatientCohort(updatedCohort);
+    setNewNoteText('');
+    setNotice('✓ Added clinical progress note to patient chart!');
     setTimeout(() => setNotice(''), 3000);
   };
 
@@ -99,22 +160,96 @@ export default function AdminAnalytics() {
           </div>
           <h2 className="text-xl md:text-2xl font-bold text-white">Population Health & Clinical Risk Dashboard</h2>
           <p className="text-xs md:text-sm text-slate-300">
-            Real-time population risk stratification, patient escalation queue, interactive chart viewer, and HIPAA access logs.
+            Real-time population risk stratification, add new patients, chart viewer, and HIPAA access logs.
           </p>
         </div>
+
+        <button 
+          onClick={() => setShowAddPatientModal(!showAddPatientModal)}
+          className="px-4 py-2.5 bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-xl text-xs flex items-center gap-2 transition shadow-lg shadow-teal-600/30"
+        >
+          <UserPlus size={16} /> Add Patient to Cohort
+        </button>
       </div>
+
+      {/* Global Action Toast Notice */}
+      {notice && (
+        <div className="p-3 bg-teal-950/90 border border-teal-500/50 rounded-xl text-xs text-teal-200 flex items-center gap-2 font-mono shadow-md">
+          <Check size={16} className="text-teal-400 shrink-0" />
+          <span>{notice}</span>
+        </div>
+      )}
+
+      {/* Add New Patient Modal Drawer */}
+      {showAddPatientModal && (
+        <div className="p-5 bg-slate-900/95 border border-teal-500/50 rounded-2xl space-y-4 shadow-2xl">
+          <div className="flex justify-between items-center border-b border-slate-800 pb-2">
+            <h3 className="text-xs font-bold text-teal-300 uppercase tracking-wider flex items-center gap-2">
+              <UserPlus size={14} /> Onboard New Clinical Patient
+            </h3>
+            <button onClick={() => setShowAddPatientModal(false)} className="text-slate-400 hover:text-white">
+              <X size={16} />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label className="text-[10px] text-slate-400 font-bold uppercase mb-1 block">Patient Full Name</label>
+              <input 
+                type="text" 
+                placeholder="e.g. Rachel Green" 
+                value={newPatientName}
+                onChange={(e) => setNewPatientName(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 focus:border-teal-500 rounded-xl px-3 py-2 text-xs text-white"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] text-slate-400 font-bold uppercase mb-1 block">Initial Risk Stratification</label>
+              <select 
+                value={newPatientRisk}
+                onChange={(e) => setNewPatientRisk(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 focus:border-teal-500 rounded-xl px-3 py-2 text-xs text-white font-bold"
+              >
+                <option value="Low (15%)">Low Risk (15%)</option>
+                <option value="Elevated (55%)">Elevated Risk (55%)</option>
+                <option value="High (78%)">High Crisis Risk (78%)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="text-[10px] text-slate-400 font-bold uppercase mb-1 block">Attending Physician / Counsellor</label>
+              <select 
+                value={newPatientCounsellor}
+                onChange={(e) => setNewPatientCounsellor(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 focus:border-teal-500 rounded-xl px-3 py-2 text-xs text-white"
+              >
+                <option value="Dr. Vance">Dr. Vance (Physician)</option>
+                <option value="Sarah Miller, LMFT">Sarah Miller, LMFT</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+            <button onClick={() => setShowAddPatientModal(false)} className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs">Cancel</button>
+            <button onClick={handleAddNewPatient} className="px-5 py-2 bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-xl text-xs">Save Patient to Queue</button>
+          </div>
+        </div>
+      )}
 
       {/* Top Clinical Key Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="glass-panel p-5 rounded-2xl border border-slate-800">
           <p className="text-xs font-semibold text-slate-400 uppercase">Active Monitored Cohort</p>
-          <h3 className="text-3xl font-black text-white font-mono mt-1">148</h3>
+          <h3 className="text-3xl font-black text-white font-mono mt-1">{144 + patientCohort.length}</h3>
           <p className="text-[11px] text-teal-400 mt-1">94% Active Engagement</p>
         </div>
 
         <div className="glass-panel p-5 rounded-2xl border border-slate-800">
           <p className="text-xs font-semibold text-slate-400 uppercase">High Risk Escalations</p>
-          <h3 className="text-3xl font-black text-rose-400 font-mono mt-1">3</h3>
+          <h3 className="text-3xl font-black text-rose-400 font-mono mt-1">
+            {patientCohort.filter(p => p.risk.includes('High')).length}
+          </h3>
           <p className="text-[11px] text-rose-400 mt-1">Immediate Intervention Required</p>
         </div>
 
@@ -135,7 +270,7 @@ export default function AdminAnalytics() {
       <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <Users size={16} className="text-indigo-400" /> Patient Risk Stratification Queue
+            <Users size={16} className="text-indigo-400" /> Patient Risk Stratification Queue ({patientCohort.length} Patients)
           </h3>
           <span className="badge-teal">REAL-TIME CLINICAL SYNC</span>
         </div>
@@ -182,7 +317,7 @@ export default function AdminAnalytics() {
                       onClick={() => setSelectedPatientChart(p)}
                       className="px-3 py-1 bg-teal-600/30 hover:bg-teal-600/50 text-teal-200 border border-teal-500/40 rounded text-[11px] font-semibold transition flex items-center gap-1 shadow-sm"
                     >
-                      <Eye size={12} /> View Chart
+                      <Eye size={12} /> View Chart ({p.notes ? p.notes.length : 0} Notes)
                     </button>
                   </td>
                 </tr>
@@ -242,13 +377,6 @@ export default function AdminAnalytics() {
               </button>
             </div>
 
-            {/* Notice Toast */}
-            {notice && (
-              <div className="p-2.5 bg-teal-950 border border-teal-500/50 rounded-lg text-xs text-teal-200 font-mono">
-                {notice}
-              </div>
-            )}
-
             {/* Biometric Vectors Grid */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
               <div className="p-3 bg-slate-900/80 border border-slate-800 rounded-xl">
@@ -287,12 +415,12 @@ export default function AdminAnalytics() {
                 <input 
                   type="text" 
                   placeholder="Enter physician note or intervention plan..." 
-                  value={newNote}
-                  onChange={(e) => setNewNote(e.target.value)}
+                  value={newNoteText}
+                  onChange={(e) => setNewNoteText(e.target.value)}
                   className="flex-1 bg-slate-950 border border-slate-800 focus:border-teal-500 rounded-xl px-3 py-2 text-xs text-white"
                 />
                 <button 
-                  onClick={handleAddNote}
+                  onClick={handleAddNoteToPatient}
                   className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-xl text-xs flex items-center gap-1 transition shrink-0"
                 >
                   <Plus size={14} /> Add Note
@@ -301,7 +429,7 @@ export default function AdminAnalytics() {
 
               {/* Progress Notes Timeline */}
               <div className="space-y-2 mt-3">
-                {clinicalNotes.map((n, idx) => (
+                {selectedPatientChart.notes && selectedPatientChart.notes.map((n, idx) => (
                   <div key={idx} className="p-3 bg-slate-900/60 border border-slate-800 rounded-xl text-xs space-y-1">
                     <div className="flex justify-between text-[11px]">
                       <span className="font-bold text-teal-300">{n.author}</span>
