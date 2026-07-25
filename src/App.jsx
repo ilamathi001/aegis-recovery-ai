@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
   Activity, AlertTriangle, Bot, Mic, Cpu, BookOpen, History, MapPin, 
-  Users, Shield, Settings, Heart, Zap, PhoneCall, Sparkles, ChevronRight, LogOut, CheckCircle2, UserCheck
+  Users, Shield, Settings, Heart, Zap, PhoneCall, Sparkles, ChevronRight, LogOut, CheckCircle2, UserCheck, Lock
 } from 'lucide-react';
 
 import EmergencyScreen from './components/EmergencyScreen';
@@ -13,6 +13,8 @@ import AIJournal from './components/AIJournal';
 import BehaviourTimeline from './components/BehaviourTimeline';
 import SmartSafetyZones from './components/SmartSafetyZones';
 import AdminAnalytics from './components/AdminAnalytics';
+import CounsellorPortal from './components/CounsellorPortal';
+import AdminPanel from './components/AdminPanel';
 import OnboardingFlow from './components/OnboardingFlow';
 import SettingsPage from './components/SettingsPage';
 
@@ -49,20 +51,24 @@ export default function App() {
           {/* Quick Role Switcher Pill */}
           <div className="hidden lg:flex items-center gap-2 bg-slate-900/90 border border-slate-800 p-1 rounded-xl text-xs">
             <span className="text-[10px] text-slate-500 font-semibold px-2 uppercase">Role:</span>
-            {['Patient', 'Caregiver', 'Doctor', 'Counsellor', 'Admin'].map((role) => (
+            {[
+              { role: 'Patient', tab: 'dashboard' },
+              { role: 'Caregiver', tab: 'caregiver' },
+              { role: 'Doctor', tab: 'admin' },
+              { role: 'Counsellor', tab: 'counsellor' },
+              { role: 'Admin', tab: 'admin_panel' }
+            ].map((item) => (
               <button
-                key={role}
+                key={item.role}
                 onClick={() => {
-                  setUserRole(role);
-                  if (role === 'Caregiver') setActiveTab('caregiver');
-                  else if (role === 'Doctor' || role === 'Counsellor' || role === 'Admin') setActiveTab('admin');
-                  else setActiveTab('dashboard');
+                  setUserRole(item.role);
+                  setActiveTab(item.tab);
                 }}
                 className={`px-3 py-1 rounded-lg font-bold transition text-xs ${
-                  userRole === role ? 'bg-teal-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+                  userRole === item.role ? 'bg-teal-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                {role}
+                {item.role}
               </button>
             ))}
           </div>
@@ -151,10 +157,10 @@ export default function App() {
               <MapPin size={16} className="text-amber-400" /> Smart Safety Zones
             </button>
 
-            <p className="text-[10px] uppercase tracking-wider font-bold text-slate-500 px-3 pt-3 pb-1">Collaborators</p>
+            <p className="text-[10px] uppercase tracking-wider font-bold text-slate-500 px-3 pt-3 pb-1">Role Portals</p>
 
             <button 
-              onClick={() => setActiveTab('caregiver')}
+              onClick={() => { setUserRole('Caregiver'); setActiveTab('caregiver'); }}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
                 activeTab === 'caregiver' ? 'bg-purple-600/20 text-purple-300 border border-purple-500/30' : 'text-slate-300 hover:bg-slate-900'
               }`}
@@ -163,12 +169,30 @@ export default function App() {
             </button>
 
             <button 
-              onClick={() => setActiveTab('admin')}
+              onClick={() => { setUserRole('Doctor'); setActiveTab('admin'); }}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
                 activeTab === 'admin' ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/30' : 'text-slate-300 hover:bg-slate-900'
               }`}
             >
               <Shield size={16} className="text-indigo-400" /> Doctor & Clinical Portal
+            </button>
+
+            <button 
+              onClick={() => { setUserRole('Counsellor'); setActiveTab('counsellor'); }}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
+                activeTab === 'counsellor' ? 'bg-teal-600/20 text-teal-300 border border-teal-500/30' : 'text-slate-300 hover:bg-slate-900'
+              }`}
+            >
+              <UserCheck size={16} className="text-teal-400" /> Counsellor Portal
+            </button>
+
+            <button 
+              onClick={() => { setUserRole('Admin'); setActiveTab('admin_panel'); }}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
+                activeTab === 'admin_panel' ? 'bg-rose-600/20 text-rose-300 border border-rose-500/30' : 'text-slate-300 hover:bg-slate-900'
+              }`}
+            >
+              <Lock size={16} className="text-rose-400" /> Admin System Panel
             </button>
 
             <button 
@@ -184,8 +208,8 @@ export default function App() {
           {/* Quick Active Patient Status Card */}
           <div className="glass-panel p-4 rounded-2xl border border-slate-800 space-y-2 text-xs">
             <div className="flex items-center justify-between text-slate-400">
-              <span>Logged User:</span>
-              <span className="badge-teal text-[10px]">PATIENT ID: P-104</span>
+              <span>Active Role:</span>
+              <span className="badge-teal text-[10px] uppercase">{userRole}</span>
             </div>
             <p className="font-bold text-white text-sm">Alex Jenkins</p>
             <p className="text-[11px] text-emerald-400 font-mono">42 Days Sobriety Milestone</p>
@@ -290,6 +314,10 @@ export default function App() {
             <CaregiverDashboard />
           ) : activeTab === 'admin' ? (
             <AdminAnalytics />
+          ) : activeTab === 'counsellor' ? (
+            <CounsellorPortal />
+          ) : activeTab === 'admin_panel' ? (
+            <AdminPanel />
           ) : activeTab === 'settings' ? (
             <SettingsPage />
           ) : null}
