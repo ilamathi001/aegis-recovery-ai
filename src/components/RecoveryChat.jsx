@@ -1,0 +1,284 @@
+import React, { useState } from 'react';
+import { Send, Image, FileText, Camera, ShieldCheck, AlertCircle, Bot, User, Sparkles, CheckCircle2, Lock, Paperclip, RefreshCw } from 'lucide-react';
+
+export default function RecoveryChat({ onTriggerEmergency }) {
+  const [messages, setMessages] = useState([
+    {
+      id: 1,
+      sender: 'ai',
+      agent: 'Aegis Recovery Coach',
+      text: "Hello Alex. I am your Aegis GenAI Recovery Coach. I'm here 24/7 to provide evidence-based CBT, relapse prevention tools, and emotional support. How are you feeling today?",
+      timestamp: '10:14 AM',
+      guardrailsPassed: true,
+      confidence: 0.98
+    },
+    {
+      id: 2,
+      sender: 'user',
+      text: "I felt a massive trigger when I passed by my old neighborhood today. My chest got tight.",
+      timestamp: '10:15 AM'
+    },
+    {
+      id: 3,
+      sender: 'ai',
+      agent: 'Crisis Prevention & Safety Agent',
+      text: "Thank you for recognizing that trigger, Alex. Passing former cue environments activates powerful autonomic responses. That tight chest is your nervous system reacting, not a failure on your part. Let's do a 4-7-8 grounding exercise right now. Would you like me to ping your caregiver or guide you through a 3-minute somatic reset?",
+      timestamp: '10:15 AM',
+      guardrailsPassed: true,
+      confidence: 0.96,
+      actionButtons: ['Guide Me Through Grounding', 'Notify Caregiver', 'Review Safety Plan']
+    }
+  ]);
+
+  const [input, setInput] = useState('');
+  const [isScanning, setIsScanning] = useState(false);
+  const [uploadedDoc, setUploadedDoc] = useState(null);
+
+  const sendMessage = (textToSend) => {
+    const messageText = textToSend || input;
+    if (!messageText.trim() && !uploadedDoc) return;
+
+    const userMsg = {
+      id: Date.now(),
+      sender: 'user',
+      text: messageText,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      attachment: uploadedDoc ? uploadedDoc.name : null
+    };
+
+    setMessages(prev => [...prev, userMsg]);
+    setInput('');
+    setUploadedDoc(null);
+
+    // Crisis keyword check
+    const lower = messageText.toLowerCase();
+    if (lower.includes('emergency') || lower.includes('want to use') || lower.includes('relapse') || lower.includes('can\'t take this')) {
+      setTimeout(() => {
+        setMessages(prev => [
+          ...prev,
+          {
+            id: Date.now() + 1,
+            sender: 'ai',
+            agent: 'Crisis Detection Agent',
+            text: "🚨 HIGH RISK ALERT DETECTED: I have activated our emergency de-escalation protocol. SAMHSA 988 Crisis Hotline and your caregiver (Sarah) have been staged. Please tap below to launch Zero-Typing SOS.",
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            guardrailsPassed: true,
+            confidence: 0.99,
+            isCrisisAlert: true
+          }
+        ]);
+      }, 1000);
+      return;
+    }
+
+    // Standard AI Coach Response Simulation
+    setTimeout(() => {
+      setMessages(prev => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          sender: 'ai',
+          agent: 'Aegis Recovery Coach',
+          text: `I hear you. Staying grounded during emotional spikes is key. Remember your core milestone: 42 days sober! Every urge you navigate re-wires your neural pathways toward long-term resilience. What is one small positive step you can take right now?`,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          guardrailsPassed: true,
+          confidence: 0.97
+        }
+      ]);
+    }, 1200);
+  };
+
+  // OCR Multi-modal File Upload Simulation
+  const handleFileUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setIsScanning(true);
+    setUploadedDoc({ name: file.name, type: file.type });
+
+    setTimeout(() => {
+      setIsScanning(false);
+      // Add automated OCR analysis message
+      setMessages(prev => [
+        ...prev,
+        {
+          id: Date.now(),
+          sender: 'ai',
+          agent: 'Multi-Modal Knowledge & Vision Agent',
+          text: `📷 [OCR Vision Scanning Completed for "${file.name}"]:\n• Document Type: Drug Testing Panel / Recovery Check-in\n• Result: All 12 Substance Panels NEGATIVE\n• Timestamp Verified: 2026-07-25\n• Clinical Note: Data logged to your recovery ledger & updated Recovery Score to +5 pts!`,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          guardrailsPassed: true,
+          confidence: 0.99
+        }
+      ]);
+    }, 2000);
+  };
+
+  return (
+    <div className="space-y-4 h-[calc(100vh-140px)] flex flex-col">
+      {/* Header Banner */}
+      <div className="glass-panel p-4 rounded-2xl border border-slate-800 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 bg-teal-500/20 text-teal-400 rounded-xl">
+            <Bot size={22} />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              GenAI Multi-Agent Recovery Assistant
+              <span className="badge-teal text-[10px]">HIPAA ENCRYPTED</span>
+            </h2>
+            <p className="text-xs text-slate-400">LangGraph Orchestrator • Semantic Safety Guardrails v3.1</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] text-emerald-400 bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-800 flex items-center gap-1.5 font-medium">
+            <ShieldCheck size={14} /> Guardrails Active
+          </span>
+          <button 
+            onClick={onTriggerEmergency}
+            className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-lg text-xs flex items-center gap-1 shadow-md shadow-rose-600/30 transition"
+          >
+            <AlertCircle size={14} /> Emergency SOS
+          </button>
+        </div>
+      </div>
+
+      {/* Chat History Window */}
+      <div className="flex-1 glass-panel p-4 md:p-6 rounded-2xl border border-slate-800 overflow-y-auto space-y-4">
+        {messages.map((msg) => (
+          <div 
+            key={msg.id} 
+            className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
+          >
+            {/* Agent / User Header */}
+            <div className="flex items-center gap-2 mb-1 text-[11px] text-slate-400 font-medium px-1">
+              {msg.sender === 'ai' ? (
+                <>
+                  <Sparkles size={12} className="text-teal-400" />
+                  <span className="text-teal-300 font-bold">{msg.agent}</span>
+                  <span className="text-slate-500">•</span>
+                  <span>{msg.timestamp}</span>
+                </>
+              ) : (
+                <>
+                  <span>You (Alex)</span>
+                  <span className="text-slate-500">•</span>
+                  <span>{msg.timestamp}</span>
+                </>
+              )}
+            </div>
+
+            {/* Message Body */}
+            <div className={`max-w-2xl rounded-2xl p-4 text-xs md:text-sm leading-relaxed ${
+              msg.sender === 'user' 
+                ? 'bg-teal-600 text-white rounded-br-none shadow-md' 
+                : msg.isCrisisAlert
+                ? 'bg-rose-950/80 border border-rose-500/50 text-rose-100 rounded-bl-none shadow-xl'
+                : 'bg-slate-900/90 border border-slate-800 text-slate-200 rounded-bl-none'
+            }`}>
+              {msg.attachment && (
+                <div className="mb-2 p-2 bg-slate-950/60 rounded-lg border border-slate-800 flex items-center gap-2 text-xs font-mono text-teal-300">
+                  <FileText size={14} /> Attached Document: {msg.attachment}
+                </div>
+              )}
+
+              <p className="whitespace-pre-line">{msg.text}</p>
+
+              {/* Action Buttons if provided */}
+              {msg.actionButtons && (
+                <div className="mt-3 pt-3 border-t border-slate-800 flex flex-wrap gap-2">
+                  {msg.actionButtons.map((btn, bIdx) => (
+                    <button 
+                      key={bIdx}
+                      onClick={() => sendMessage(btn)}
+                      className="px-3 py-1.5 bg-teal-950 hover:bg-teal-900 text-teal-300 border border-teal-700/60 rounded-lg text-xs font-semibold transition"
+                    >
+                      {btn}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Crisis SOS Launch Button if Crisis Message */}
+              {msg.isCrisisAlert && (
+                <div className="mt-3 pt-3 border-t border-rose-800/60">
+                  <button 
+                    onClick={onTriggerEmergency}
+                    className="w-full py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-lg text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-rose-600/40"
+                  >
+                    <AlertCircle size={16} /> Launch Zero-Typing Emergency SOS Now
+                  </button>
+                </div>
+              )}
+
+              {/* AI Guardrail Metadata Badge */}
+              {msg.sender === 'ai' && (
+                <div className="mt-2.5 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[10px] text-slate-400">
+                  <span className="flex items-center gap-1 text-emerald-400">
+                    <CheckCircle2 size={10} /> Toxicity Check Passed • PII Scrubbed
+                  </span>
+                  <span className="font-mono text-slate-500">Confidence: {(msg.confidence * 100).toFixed(0)}%</span>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+
+        {/* OCR Scanning Overlay Loader */}
+        {isScanning && (
+          <div className="flex items-center justify-center p-4 bg-teal-950/40 border border-teal-500/30 rounded-xl text-xs text-teal-300 gap-3">
+            <RefreshCw size={16} className="animate-spin text-teal-400" />
+            <span>Scanning uploaded document with Multi-modal OCR Vision AI...</span>
+          </div>
+        )}
+      </div>
+
+      {/* Input Bar */}
+      <div className="glass-panel p-3 rounded-2xl border border-slate-800">
+        <div className="flex items-center gap-2">
+          {/* File Upload Trigger */}
+          <label className="p-2.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-teal-400 rounded-xl cursor-pointer border border-slate-800 transition">
+            <Camera size={18} />
+            <input 
+              type="file" 
+              accept="image/*,.pdf" 
+              onChange={handleFileUpload} 
+              className="hidden" 
+            />
+          </label>
+
+          <input 
+            type="text" 
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
+            placeholder="Type your message or share a trigger... (e.g. 'I am feeling an urge')"
+            className="flex-1 bg-slate-900/80 border border-slate-800 focus:border-teal-500/60 rounded-xl px-4 py-3 text-xs md:text-sm text-white placeholder-slate-500 focus:outline-none transition"
+          />
+
+          <button 
+            onClick={() => sendMessage()}
+            className="p-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl shadow-lg shadow-teal-600/30 transition"
+          >
+            <Send size={18} />
+          </button>
+        </div>
+
+        {/* Quick Suggestion Pills */}
+        <div className="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
+          <span className="font-semibold text-slate-500">Quick Tools:</span>
+          <button onClick={() => sendMessage("Guide me through CBT urge surfing")} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 rounded-md border border-slate-800 text-slate-300">
+            🌊 CBT Urge Surfing
+          </button>
+          <button onClick={() => sendMessage("Generate my daily relapse prevention checklist")} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 rounded-md border border-slate-800 text-slate-300">
+            📋 Daily Safety Checklist
+          </button>
+          <button onClick={() => sendMessage("I need help, emergency trigger!")} className="px-2.5 py-1 bg-rose-950/60 hover:bg-rose-900 text-rose-300 rounded-md border border-rose-800 font-semibold">
+            🚨 Emergency Crisis Trigger
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

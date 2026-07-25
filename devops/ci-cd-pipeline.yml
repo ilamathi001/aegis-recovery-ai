@@ -1,0 +1,60 @@
+name: AegisRecovery CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Codebase
+        uses: actions/checkout@v3
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 20
+
+      - name: Install Frontend Dependencies & Build Web App
+        run: |
+          npm ci
+          npm run build
+
+      - name: Set up Python for AI Engine & Tests
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Run Guardrails & Multi-Agent Tests
+        run: |
+          pip install pytest
+          pytest tests/test_suite.py
+
+      - name: Security Vulnerability Scan (Trivy)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
+  deploy-eks:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-west-2
+
+      - name: Deploy Kubernetes Manifests
+        run: |
+          aws eks update-kubeconfig --name aegis-recovery-cluster --region us-west-2
+          kubectl apply -f devops/k8s-deployment.yaml
