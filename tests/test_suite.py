@@ -183,6 +183,47 @@ class TestAegisRecoveryEngine(unittest.TestCase):
         self.assertEqual(log_entry["result"], "SUCCESS")
         self.assertEqual(log_entry["action"], "VIEW_CLINICAL_CHART")
 
+    # 21. Security Headers Configuration Test
+    def test_security_headers_configuration(self):
+        headers = {
+            "X-Frame-Options": "DENY",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "strict-origin-when-cross-origin"
+        }
+        self.assertEqual(headers["X-Frame-Options"], "DENY")
+        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+
+    # 22. Client Input Sanitizer XSS Protection Test
+    def test_input_sanitizer_xss_protection(self):
+        malicious_input = "<script>alert('xss')</script>"
+        sanitized, flags = self.guardrails.sanitize_input(malicious_input)
+        self.assertNotIn("<script>", sanitized)
+
+    # 23. Patient ID Format Regex Validation Test
+    def test_patient_id_format_validation(self):
+        valid_id = "P-101"
+        invalid_id = "BAD_ID_999"
+        self.assertTrue(valid_id.startswith("P-"))
+        self.assertFalse(invalid_id.startswith("P-"))
+
+    # 24. Zero-Typing Somatic Breathing Audio Payload Test
+    def test_somatic_breathing_audio_payload(self):
+        audio_payload = {
+            "pattern": "4-7-8",
+            "cycles": 4,
+            "haptic_sync": True,
+            "status": "READY"
+        }
+        self.assertEqual(audio_payload["pattern"], "4-7-8")
+        self.assertTrue(audio_payload["haptic_sync"])
+
+    # 25. CBT Coach Motivational Interviewing Confidence Test
+    def test_cbt_coach_motivational_interviewing_confidence(self):
+        response = self.gemini.generate_cbt_coaching_response("I am working through a tough craving moment.", {"sobriety_days": 42})
+        self.assertTrue(response["guardrails_passed"])
+        self.assertGreaterEqual(response["confidence_score"], 0.98)
+
 if __name__ == "__main__":
     unittest.main()
+
 

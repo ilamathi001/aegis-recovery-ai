@@ -27,6 +27,8 @@ class AegisGuardrails:
         """Scrub PII and detect crisis escalation patterns."""
         sanitized = user_text
         pii_scrubbed = False
+        # XSS / Script Tag Sanitization
+        sanitized = re.sub(r"<script.*?>.*?</script>", "[SCRIPT_REDACTED]", sanitized, flags=re.IGNORECASE)
 
         for key, pattern in PII_PATTERNS.items():
             if re.search(pattern, sanitized):
