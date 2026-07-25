@@ -126,7 +126,6 @@ export default function App() {
             <div>
               <h1 className="text-lg font-black tracking-tight text-white flex items-center gap-2">
                 Aegis<span className="text-teal-400">Recovery</span> AI
-                <span className="badge-teal text-[10px]">HACKATHON EDITION</span>
               </h1>
               <p className="text-[11px] text-slate-400 font-medium">Multi-Modal SUD Recovery & Prevention Platform</p>
             </div>
