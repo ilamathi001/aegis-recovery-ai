@@ -1,38 +1,49 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Send, Image, FileText, Camera, ShieldCheck, AlertCircle, Bot, User, Sparkles, CheckCircle2, Lock, Paperclip, RefreshCw } from 'lucide-react';
+import { AegisStorage } from '../lib/storage';
 
 export default function RecoveryChat({ onTriggerEmergency }) {
-  const [messages, setMessages] = useState([
+  const demoMessages = [
     {
-      id: 1,
+      id: 'DEMO-MSG-1',
       sender: 'ai',
       agent: 'Aegis Recovery Coach',
       text: "Hello Alex. I am your Aegis GenAI Recovery Coach. I'm here 24/7 to provide evidence-based CBT, relapse prevention tools, and emotional support. How are you feeling today?",
       timestamp: '10:14 AM',
       guardrailsPassed: true,
-      confidence: 0.98
+      confidence: 0.98,
+      isDemo: true
     },
     {
-      id: 2,
+      id: 'DEMO-MSG-2',
       sender: 'user',
       text: "I felt a massive trigger when I passed by my old neighborhood today. My chest got tight.",
-      timestamp: '10:15 AM'
+      timestamp: '10:15 AM',
+      isDemo: true
     },
     {
-      id: 3,
+      id: 'DEMO-MSG-3',
       sender: 'ai',
       agent: 'Crisis Prevention & Safety Agent',
       text: "Thank you for recognizing that trigger, Alex. Passing former cue environments activates powerful autonomic responses. That tight chest is your nervous system reacting, not a failure on your part. Let's do a 4-7-8 grounding exercise right now. Would you like me to ping your caregiver or guide you through a 3-minute somatic reset?",
       timestamp: '10:15 AM',
       guardrailsPassed: true,
       confidence: 0.96,
-      actionButtons: ['Guide Me Through Grounding', 'Notify Caregiver', 'Review Safety Plan']
+      actionButtons: ['Guide Me Through Grounding', 'Notify Caregiver', 'Review Safety Plan'],
+      isDemo: true
     }
-  ]);
+  ];
 
+  const [savedUserChats, setSavedUserChats] = useState([]);
   const [input, setInput] = useState('');
   const [isScanning, setIsScanning] = useState(false);
   const [uploadedDoc, setUploadedDoc] = useState(null);
+
+  // Load persistent chat history on mount
+  useEffect(() => {
+    const loaded = AegisStorage.getSavedChats();
+    setSavedUserChats(loaded);
+  }, []);
 
   const sendMessage = (textToSend) => {
     const messageText = textToSend || input;
@@ -46,7 +57,8 @@ export default function RecoveryChat({ onTriggerEmergency }) {
       attachment: uploadedDoc ? uploadedDoc.name : null
     };
 
-    setMessages(prev => [...prev, userMsg]);
+    const updatedUserChats = AegisStorage.saveChatMessage(userMsg);
+    setSavedUserChats(updatedUserChats);
     setInput('');
     setUploadedDoc(null);
 
@@ -54,19 +66,18 @@ export default function RecoveryChat({ onTriggerEmergency }) {
     const lower = messageText.toLowerCase();
     if (lower.includes('emergency') || lower.includes('want to use') || lower.includes('relapse') || lower.includes('can\'t take this')) {
       setTimeout(() => {
-        setMessages(prev => [
-          ...prev,
-          {
-            id: Date.now() + 1,
-            sender: 'ai',
-            agent: 'Crisis Detection Agent',
-            text: "🚨 HIGH RISK ALERT DETECTED: I have activated our emergency de-escalation protocol. SAMHSA 988 Crisis Hotline and your caregiver (Sarah) have been staged. Please tap below to launch Zero-Typing SOS.",
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            guardrailsPassed: true,
-            confidence: 0.99,
-            isCrisisAlert: true
-          }
-        ]);
+        const crisisMsg = {
+          id: Date.now() + 1,
+          sender: 'ai',
+          agent: 'Crisis Detection Agent',
+          text: "🚨 HIGH RISK ALERT DETECTED: I have activated our emergency de-escalation protocol. SAMHSA 988 Crisis Hotline and your caregiver (Sarah) have been staged. Please tap below to launch Zero-Typing SOS.",
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          guardrailsPassed: true,
+          confidence: 0.99,
+          isCrisisAlert: true
+        };
+        const afterCrisis = AegisStorage.saveChatMessage(crisisMsg);
+        setSavedUserChats(afterCrisis);
       }, 1000);
       return;
     }
@@ -122,21 +133,22 @@ export default function RecoveryChat({ onTriggerEmergency }) {
 
     setTimeout(() => {
       const dynamicAI = generateDynamicResponse(messageText);
-      setMessages(prev => [
-        ...prev,
-        {
-          id: Date.now() + 1,
-          sender: 'ai',
-          agent: dynamicAI.agent,
-          text: dynamicAI.text,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          guardrailsPassed: true,
-          confidence: 0.98,
-          actionButtons: dynamicAI.actionButtons
-        }
-      ]);
+      const aiMsg = {
+        id: Date.now() + 1,
+        sender: 'ai',
+        agent: dynamicAI.agent,
+        text: dynamicAI.text,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        guardrailsPassed: true,
+        confidence: 0.98,
+        actionButtons: dynamicAI.actionButtons
+      };
+      const afterAI = AegisStorage.saveChatMessage(aiMsg);
+      setSavedUserChats(afterAI);
     }, 1000);
   };
+
+  const allMessages = [...demoMessages, ...savedUserChats];
 
   // OCR Multi-modal File Upload Simulation
   const handleFileUpload = (e) => {
@@ -196,7 +208,7 @@ export default function RecoveryChat({ onTriggerEmergency }) {
 
       {/* Chat History Window */}
       <div className="flex-1 glass-panel p-4 md:p-6 rounded-2xl border border-slate-800 overflow-y-auto space-y-4">
-        {messages.map((msg) => (
+        {allMessages.map((msg) => (
           <div 
             key={msg.id} 
             className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}

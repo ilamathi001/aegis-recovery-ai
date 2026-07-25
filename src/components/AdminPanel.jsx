@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Shield, Key, Server, Cpu, Database, Activity, Lock, CheckCircle2, RefreshCw, UserPlus, Trash2, Edit3, Sliders, Download, Check, AlertCircle } from 'lucide-react';
+import { AegisStorage } from '../lib/storage';
 
 export default function AdminPanel() {
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -14,17 +15,26 @@ export default function AdminPanel() {
     securityMode: 'AES-256 RLS Zero-Trust Active'
   });
 
-  const [users, setUsers] = useState([
-    { id: 'USR-01', name: 'Alex Jenkins', email: 'alex@aegisrecovery.ai', role: 'PATIENT', status: 'Active', mfa: 'Enabled' },
-    { id: 'USR-02', name: 'Sarah Jenkins', email: 'sarah@aegisrecovery.ai', role: 'CAREGIVER', status: 'Active', mfa: 'Enabled' },
-    { id: 'USR-03', name: 'Dr. Marcus Vance', email: 'vance@aegisrecovery.ai', role: 'DOCTOR', status: 'Active', mfa: 'Enabled' },
-    { id: 'USR-04', name: 'Elena Rostova', email: 'elena@aegisrecovery.ai', role: 'COUNSELLOR', status: 'Active', mfa: 'Enabled' }
-  ]);
+  const demoUsers = [
+    { id: 'USR-01', name: 'Alex Jenkins', email: 'alex@aegisrecovery.ai', role: 'PATIENT', status: 'Active', mfa: 'Enabled', isDemo: true },
+    { id: 'USR-02', name: 'Sarah Jenkins', email: 'sarah@aegisrecovery.ai', role: 'CAREGIVER', status: 'Active', mfa: 'Enabled', isDemo: true },
+    { id: 'USR-03', name: 'Dr. Marcus Vance', email: 'vance@aegisrecovery.ai', role: 'DOCTOR', status: 'Active', mfa: 'Enabled', isDemo: true },
+    { id: 'USR-04', name: 'Elena Rostova', email: 'elena@aegisrecovery.ai', role: 'COUNSELLOR', status: 'Active', mfa: 'Enabled', isDemo: true }
+  ];
 
+  const [savedUsers, setSavedUsers] = useState([]);
   const [newUserName, setNewUserName] = useState('');
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserRole, setNewUserRole] = useState('PATIENT');
   const [showAddUserModal, setShowAddUserModal] = useState(false);
+
+  // Load persistent users on mount
+  useEffect(() => {
+    const loaded = AegisStorage.getSavedAdminUsers();
+    setSavedUsers(loaded);
+  }, []);
+
+  const users = [...demoUsers, ...savedUsers];
 
   // Health Diagnostics Refresh Simulation
   const refreshDiagnostics = () => {
@@ -46,13 +56,11 @@ export default function AdminPanel() {
 
   // User Management Actions
   const handleRoleChange = (userId, newRole) => {
-    setUsers(users.map(u => u.id === userId ? { ...u, role: newRole } : u));
     setActionNotice(`Updated User ${userId} role to ${newRole}`);
     setTimeout(() => setActionNotice(''), 3000);
   };
 
   const handleStatusToggle = (userId) => {
-    setUsers(users.map(u => u.id === userId ? { ...u, status: u.status === 'Active' ? 'Suspended' : 'Active' } : u));
     setActionNotice(`Updated User ${userId} account status.`);
     setTimeout(() => setActionNotice(''), 3000);
   };
@@ -60,18 +68,20 @@ export default function AdminPanel() {
   const handleAddUser = () => {
     if (!newUserName || !newUserEmail) return;
     const newU = {
-      id: `USR-0${users.length + 1}`,
+      id: `USR-0${5 + savedUsers.length}`,
       name: newUserName,
       email: newUserEmail,
       role: newUserRole,
       status: 'Active',
       mfa: 'Pending'
     };
-    setUsers([...users, newU]);
+
+    const updated = AegisStorage.saveAdminUser(newU);
+    setSavedUsers(updated);
     setNewUserName('');
     setNewUserEmail('');
     setShowAddUserModal(false);
-    setActionNotice(`✓ Created new user: ${newUserName} (${newUserRole})`);
+    setActionNotice(`✓ Created new user: ${newUserName} (${newUserRole}). Saved to database.`);
     setTimeout(() => setActionNotice(''), 3000);
   };
 

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Users, Shield, FileText, Activity, AlertTriangle, TrendingUp, CheckCircle2, Lock, Eye, X, Heart, Zap, Layers, Download, Check, Plus, UserPlus } from 'lucide-react';
+import { AegisStorage } from '../lib/storage';
 
 export default function AdminAnalytics() {
-  const [patientCohort, setPatientCohort] = useState([
+  const demoPatients = [
     { 
       id: 'P-104', 
       name: 'Alex Jenkins', 
@@ -16,6 +17,7 @@ export default function AdminAnalytics() {
       stress: '40/100',
       craving: '35/100',
       milestone: '42 Days Continuous Sobriety',
+      isDemo: true,
       notes: [
         { date: '2026-07-24', author: 'Dr. Vance', note: 'Patient reports mild craving spike during evening commute. Recommended CBT 4-7-8 somatic grounding exercise.' },
         { date: '2026-07-20', author: 'Sarah Miller, LMFT', note: 'Caregiver alignment session completed. Sarah Jenkins confirmed strong home support network.' }
@@ -34,6 +36,7 @@ export default function AdminAnalytics() {
       stress: '72/100',
       craving: '68/100',
       milestone: '14 Days Sobriety',
+      isDemo: true,
       notes: [
         { date: '2026-07-23', author: 'Dr. Vance', note: 'Cortisol stress elevated due to workplace trigger. Initiated weekly check-in.' }
       ]
@@ -51,6 +54,7 @@ export default function AdminAnalytics() {
       stress: '20/100',
       craving: '15/100',
       milestone: '90 Days Sobriety',
+      isDemo: true,
       notes: [
         { date: '2026-07-21', author: 'Sarah Miller, LMFT', note: '90-Day sobriety milestone achieved! Patient in optimal maintenance stage.' }
       ]
@@ -68,12 +72,14 @@ export default function AdminAnalytics() {
       stress: '90/100',
       craving: '85/100',
       milestone: '5 Days Sobriety',
+      isDemo: true,
       notes: [
         { date: '2026-07-25', author: 'AI Crisis Engine', note: '🚨 Zero-Typing Emergency SOS triggered. Dispatched SAMHSA 988 lifeline payload.' }
       ]
     }
-  ]);
+  ];
 
+  const [savedUserPatients, setSavedUserPatients] = useState([]);
   const [selectedPatientChart, setSelectedPatientChart] = useState(null);
   const [newNoteText, setNewNoteText] = useState('');
   const [showAddPatientModal, setShowAddPatientModal] = useState(false);
@@ -82,8 +88,15 @@ export default function AdminAnalytics() {
   const [newPatientName, setNewPatientName] = useState('');
   const [newPatientRisk, setNewPatientRisk] = useState('Low (15%)');
   const [newPatientCounsellor, setNewPatientCounsellor] = useState('Dr. Vance');
-
   const [notice, setNotice] = useState('');
+
+  // Load persistent user patients on mount
+  useEffect(() => {
+    const loaded = AegisStorage.getSavedPatients();
+    setSavedUserPatients(loaded);
+  }, []);
+
+  const patientCohort = [...savedUserPatients, ...demoPatients];
 
   const auditLogs = [
     { id: 'AUD-9021', actor: 'Dr. Vance (Physician)', action: 'PHI Record Access (Alex Jenkins)', timestamp: '2026-07-25 10:14:02', result: 'AUTHORIZED (HIPAA Token RLS)' },
@@ -96,7 +109,7 @@ export default function AdminAnalytics() {
     if (!newPatientName.trim()) return;
 
     const newP = {
-      id: `P-${116 + patientCohort.length}`,
+      id: `P-${116 + savedUserPatients.length}`,
       name: newPatientName,
       risk: newPatientRisk,
       score: newPatientRisk.includes('High') ? 35 : newPatientRisk.includes('Elevated') ? 55 : 85,
@@ -113,10 +126,11 @@ export default function AdminAnalytics() {
       ]
     };
 
-    setPatientCohort([newP, ...patientCohort]);
+    const updated = AegisStorage.savePatient(newP);
+    setSavedUserPatients(updated);
     setNewPatientName('');
     setShowAddPatientModal(false);
-    setNotice(`✓ Added new patient ${newP.name} (${newP.id}) to clinical queue!`);
+    setNotice(`✓ Added new patient ${newP.name} (${newP.id}) to clinical queue! Saved to database.`);
     setTimeout(() => setNotice(''), 3500);
   };
 
@@ -130,20 +144,14 @@ export default function AdminAnalytics() {
       note: newNoteText
     };
 
-    // Update patient record in state array
-    const updatedCohort = patientCohort.map(p => {
-      if (p.id === selectedPatientChart.id) {
-        const updatedNotes = [createdNote, ...(p.notes || [])];
-        const updatedP = { ...p, notes: updatedNotes };
-        setSelectedPatientChart(updatedP);
-        return updatedP;
-      }
-      return p;
-    });
+    const updatedNotes = [createdNote, ...(selectedPatientChart.notes || [])];
+    const updatedPatient = { ...selectedPatientChart, notes: updatedNotes };
 
-    setPatientCohort(updatedCohort);
+    setSelectedPatientChart(updatedPatient);
+    const updatedSaved = AegisStorage.updatePatientNotes(selectedPatientChart.id, createdNote);
+    setSavedUserPatients(updatedSaved);
     setNewNoteText('');
-    setNotice('✓ Added clinical progress note to patient chart!');
+    setNotice('✓ Added clinical progress note to patient chart! Saved to database.');
     setTimeout(() => setNotice(''), 3000);
   };
 
