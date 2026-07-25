@@ -1,15 +1,28 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Activity, Bot, Mic, BookOpen, History, MapPin, BarChart2, CheckSquare, AlertTriangle,
   Heart, TrendingUp, Bell, FileText, Users, Shield, Cpu, Calendar, Clock,
-  Lock, Settings, Server, Database, Key, Sparkles, UserCheck, Layers, FileSpreadsheet
+  Lock, Settings, Server, Database, Key, Sparkles, UserCheck, Layers, FileSpreadsheet, Mail
 } from 'lucide-react';
+import { AegisStorage } from '../lib/storage';
 
 export default function RoleSidebar({ activeRole, activeTab, onSelectTab, onTriggerEmergency }) {
+  const [unreadEncouragements, setUnreadEncouragements] = useState(0);
+
+  useEffect(() => {
+    const updateCount = () => {
+      setUnreadEncouragements(AegisStorage.getUnreadEncouragementCount());
+    };
+    updateCount();
+    const unsubscribe = AegisStorage.subscribeEncouragementMessages(() => updateCount());
+    return () => unsubscribe();
+  }, []);
+
   // Navigation Config per role
   const roleMenus = {
     Patient: [
       { id: 'dashboard', label: 'Recovery Dashboard', icon: Activity, color: 'text-teal-400' },
+      { id: 'support_messages', label: '💜 Support Messages', icon: Heart, color: 'text-purple-400', badgeCount: unreadEncouragements },
       { id: 'chat', label: 'AI Coach', icon: Bot, color: 'text-cyan-400' },
       { id: 'voice', label: 'Voice Companion', icon: Mic, color: 'text-rose-400' },
       { id: 'journal', label: 'Recovery Journal', icon: BookOpen, color: 'text-emerald-400' },
@@ -22,6 +35,7 @@ export default function RoleSidebar({ activeRole, activeTab, onSelectTab, onTrig
 
     Caregiver: [
       { id: 'monitoring', label: 'Patient Monitoring', icon: Activity, color: 'text-teal-400' },
+      { id: 'sent_encouragements', label: 'Sent Encouragements', icon: Mail, color: 'text-purple-400' },
       { id: 'trends', label: 'Mood Trends', icon: TrendingUp, color: 'text-purple-400' },
       { id: 'progress', label: 'Recovery Progress', icon: Heart, color: 'text-rose-400' },
       { id: 'alerts', label: 'Emergency Alerts', icon: Bell, color: 'text-amber-400' },
@@ -136,7 +150,14 @@ export default function RoleSidebar({ activeRole, activeTab, onSelectTab, onTrig
                 <Icon size={16} className={`${item.color} group-hover:scale-110 transition-transform`} />
                 <span className="truncate">{item.label}</span>
               </div>
-              {isActive && <div className="w-1.5 h-1.5 rounded-full bg-teal-400"></div>}
+              <div className="flex items-center gap-1.5">
+                {item.badgeCount > 0 && (
+                  <span className="bg-purple-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold animate-pulse">
+                    {item.badgeCount}
+                  </span>
+                )}
+                {isActive && <div className="w-1.5 h-1.5 rounded-full bg-teal-400"></div>}
+              </div>
             </button>
           );
         })}

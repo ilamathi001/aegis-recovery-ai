@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Heart, AlertTriangle, Bell, UserCheck, MessageSquare, BookOpen, Clock, Activity, 
-  CheckCircle2, TrendingUp, Download, Users, FileText, Send, ShieldCheck, Sparkles, MapPin, Check
+  CheckCircle2, TrendingUp, Download, Users, FileText, Send, ShieldCheck, Sparkles, MapPin, Check,
+  RotateCcw, Trash2, Mail
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import EmptyState from '../common/EmptyState';
+import EncouragementModal from '../common/EncouragementModal';
+import { AegisStorage } from '../../lib/storage';
 
 export default function CaregiverDashboardView({ activeTab, onSelectTab, showToast }) {
   const [patientStatus] = useState({
@@ -17,19 +20,45 @@ export default function CaregiverDashboardView({ activeTab, onSelectTab, showToa
     currentLocation: 'Home (Safe Zone 1)'
   });
 
-  const [alerts, setAlerts] = useState([
+  const [alerts] = useState([
     { id: 1, type: 'info', title: 'Morning Check-In Completed', desc: 'Alex completed morning mood journal with positive sentiment (+0.88).', time: '8:30 AM' },
     { id: 2, type: 'warning', title: 'Geofence Trigger Alert (Resolved)', desc: 'Alex passed near High-Risk Zone 3 (Bar District). Smart Safety Zone suggested immediate reroute.', time: 'Yesterday 5:15 PM' },
     { id: 3, type: 'success', title: '40-Day Sobriety Milestone Achieved', desc: 'Alex celebrated 40 days of continuous recovery!', time: '2 days ago' }
   ]);
 
-  const [burnoutScore] = useState(28); // Low caregiver burnout
-  const [encouragementText, setEncouragementText] = useState('');
+  const [burnoutScore] = useState(28);
+  const [showModal, setShowModal] = useState(false);
+  const [modalInitialMessage, setModalInitialMessage] = useState('');
+  const [encouragementHistory, setEncouragementHistory] = useState([]);
 
-  const sendEncouragement = () => {
-    if (!encouragementText.trim()) return;
-    showToast({ title: 'Encouragement Sent!', message: `Your message "${encouragementText}" was sent directly to Alex's device.`, type: 'success' });
-    setEncouragementText('');
+  useEffect(() => {
+    setEncouragementHistory(AegisStorage.getEncouragementMessages());
+    const unsubscribe = AegisStorage.subscribeEncouragementMessages((updated) => {
+      setEncouragementHistory(updated);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const handleOpenModal = (prefillMessage = '') => {
+    setModalInitialMessage(prefillMessage);
+    setShowModal(true);
+  };
+
+  const handleSendEncouragement = (msgText) => {
+    const updated = AegisStorage.saveEncouragementMessage({
+      patient_id: 'P-104',
+      caregiver_id: 'USR-02',
+      caregiver_name: 'Sarah Jenkins (Loved One)',
+      message: msgText
+    });
+    setEncouragementHistory(updated);
+    showToast({ title: 'Encouragement Ping Delivered!', message: `Sent: "${msgText}" to Alex Jenkins. Delivered to patient dashboard.`, type: 'success' });
+  };
+
+  const handleDeleteMessage = (id) => {
+    const updated = AegisStorage.deleteEncouragementMessage(id);
+    setEncouragementHistory(updated);
+    showToast({ title: 'Message Deleted', message: 'Encouragement message removed from sent history.', type: 'info' });
   };
 
   // Recharts Mood Trend Data
@@ -44,6 +73,80 @@ export default function CaregiverDashboardView({ activeTab, onSelectTab, showToa
   ];
 
   // Render Sub-Views based on activeTab
+  if (activeTab === 'sent_encouragements') {
+    return (
+      <div className="space-y-6">
+        <div className="glass-panel p-6 rounded-2xl border-l-4 border-l-purple-500 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="badge-purple flex items-center gap-1">
+                <Heart size={12} /> SENT ENCOURAGEMENTS
+              </span>
+              <span className="text-xs font-mono text-slate-400">Caregiver Delivery History</span>
+            </div>
+            <h2 className="text-xl md:text-2xl font-bold text-white">Sent Encouragement Pings History</h2>
+            <p className="text-xs md:text-sm text-slate-300">
+              Track delivery status and read receipts for all encouraging messages sent to Alex.
+            </p>
+          </div>
+
+          <button 
+            onClick={() => handleOpenModal()}
+            className="px-4 py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl text-xs flex items-center gap-2 transition shadow-lg shadow-purple-600/30 shrink-0"
+          >
+            <Send size={14} /> Send New Encouragement
+          </button>
+        </div>
+
+        <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+          {encouragementHistory.length === 0 ? (
+            <EmptyState icon={Mail} title="No Sent Messages" description="You haven't sent any encouragement messages yet." actionLabel="Send Encouragement Ping" onAction={() => handleOpenModal()} />
+          ) : (
+            encouragementHistory.map((item) => (
+              <div key={item.id} className="p-4 bg-slate-900/80 border border-slate-800 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
+                <div className="space-y-1 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-white text-sm">To: {patientStatus.name}</span>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${item.is_read ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-amber-950 text-amber-300 border border-amber-800'}`}>
+                      {item.is_read ? '✓ Read' : '• Unread'}
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-500">{item.display_time || 'Recent'}</span>
+                  </div>
+                  <p className="text-slate-200 text-xs bg-slate-950/60 p-3 rounded-lg border border-slate-800/80 leading-relaxed">
+                    "{item.message}"
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button 
+                    onClick={() => handleOpenModal(item.message)}
+                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-purple-300 rounded-lg text-xs font-semibold flex items-center gap-1 transition"
+                  >
+                    <RotateCcw size={12} /> Resend
+                  </button>
+                  <button 
+                    onClick={() => handleDeleteMessage(item.id)}
+                    className="px-3 py-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-300 rounded-lg text-xs font-semibold flex items-center gap-1 transition border border-rose-800/60"
+                  >
+                    <Trash2 size={12} /> Delete
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <EncouragementModal 
+          isOpen={showModal}
+          onClose={() => setShowModal(false)}
+          onSend={handleSendEncouragement}
+          initialMessage={modalInitialMessage}
+          recipientName={`${patientStatus.name} (${patientStatus.relationship})`}
+        />
+      </div>
+    );
+  }
+
   if (activeTab === 'trends') {
     return (
       <div className="space-y-6">
@@ -165,6 +268,13 @@ export default function CaregiverDashboardView({ activeTab, onSelectTab, showToa
             Real-time patient progress monitoring, emergency alerts, weekly reports, and caregiver wellness.
           </p>
         </div>
+
+        <button 
+          onClick={() => handleOpenModal()}
+          className="px-4 py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl text-xs shadow-lg shadow-purple-600/30 flex items-center gap-2 transition shrink-0"
+        >
+          <Send size={14} /> Send Encouragement Ping
+        </button>
       </div>
 
       {/* Quick Status Cards */}
@@ -244,24 +354,20 @@ export default function CaregiverDashboardView({ activeTab, onSelectTab, showToa
             ))}
           </div>
 
-          {/* Send Encouragement Input Bar */}
-          <div className="pt-4 border-t border-slate-800 space-y-2">
-            <label className="text-xs font-bold text-slate-300 uppercase tracking-wider block">Send Encouragement Ping to Alex</label>
-            <div className="flex gap-2">
-              <input 
-                type="text" 
-                placeholder="e.g., So proud of your 42 days! Keep going, love you." 
-                value={encouragementText}
-                onChange={(e) => setEncouragementText(e.target.value)}
-                className="flex-1 bg-slate-950 border border-slate-800 focus:border-purple-500 rounded-xl px-3 py-2 text-xs text-white"
-              />
-              <button 
-                onClick={sendEncouragement}
-                className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition shrink-0"
-              >
-                <Send size={14} /> Send Ping
-              </button>
+          {/* Send Encouragement Action Card */}
+          <div className="pt-4 border-t border-slate-800 flex items-center justify-between bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+            <div>
+              <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
+                <Heart size={14} className="text-purple-400" /> Send Encouragement Ping to Alex
+              </h4>
+              <p className="text-[11px] text-slate-400 mt-0.5">Send template or custom encouraging words directly to Alex's device.</p>
             </div>
+            <button 
+              onClick={() => handleOpenModal()}
+              className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition shrink-0 shadow-lg shadow-purple-600/30"
+            >
+              <Send size={14} /> Compose Ping
+            </button>
           </div>
         </div>
 
@@ -311,6 +417,14 @@ export default function CaregiverDashboardView({ activeTab, onSelectTab, showToa
           </div>
         </div>
       </div>
+
+      <EncouragementModal 
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        onSend={handleSendEncouragement}
+        initialMessage={modalInitialMessage}
+        recipientName={`${patientStatus.name} (${patientStatus.relationship})`}
+      />
     </div>
   );
 }

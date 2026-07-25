@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Activity, AlertTriangle, Info, PhoneCall, ShieldCheck, Heart, UserCheck, Lock, Bot, Mic, Cpu, BookOpen, History, MapPin
+  Activity, AlertTriangle, Info, PhoneCall, ShieldCheck, Heart, UserCheck, Lock, Bot, Mic, Cpu, BookOpen, History, MapPin, Bell
 } from 'lucide-react';
 
 import EmergencyScreen from './components/EmergencyScreen';
@@ -15,6 +15,7 @@ import AdminDashboardView from './components/dashboards/AdminDashboardView';
 
 import ToastContainer from './components/common/ToastContainer';
 import SkeletonLoader from './components/common/SkeletonLoader';
+import { AegisStorage } from './lib/storage';
 
 export default function App() {
   // Map Route Path to Active Role
@@ -43,6 +44,16 @@ export default function App() {
   const [showEmergencyModal, setShowEmergencyModal] = useState(false);
   const [isOnboarding, setIsOnboarding] = useState(false);
   const [toasts, setToasts] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    const updateUnread = () => {
+      setUnreadCount(AegisStorage.getUnreadEncouragementCount());
+    };
+    updateUnread();
+    const unsubscribe = AegisStorage.subscribeEncouragementMessages(() => updateUnread());
+    return () => unsubscribe();
+  }, []);
 
   // Toast Notification Helper
   const showToast = ({ title, message, type = 'info' }) => {
@@ -146,8 +157,25 @@ export default function App() {
             ))}
           </div>
 
-          {/* Emergency SOS Trigger */}
+          {/* Action Header Items */}
           <div className="flex items-center gap-3">
+            {/* Notification Bell Badge for Patient Role */}
+            {userRole === 'Patient' && (
+              <button 
+                onClick={() => { switchRole('Patient'); setActiveTab('support_messages'); }}
+                className="relative p-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded-xl text-xs transition flex items-center gap-1.5"
+                title="Support Messages"
+              >
+                <Bell size={16} className={unreadCount > 0 ? "text-purple-400 animate-bounce" : "text-slate-400"} />
+                <span className="hidden sm:inline font-bold">Notifications</span>
+                {unreadCount > 0 && (
+                  <span className="bg-purple-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-mono font-extrabold animate-pulse">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+            )}
+
             <button 
               onClick={() => setShowEmergencyModal(true)}
               className="px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs flex items-center gap-2 shadow-lg shadow-rose-600/40 animate-pulse-emergency transition"

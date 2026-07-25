@@ -76,12 +76,31 @@ CREATE TABLE IF NOT EXISTS hipaa_audit_logs (
     logged_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 7. Caregiver Encouragement Messages
+CREATE TABLE IF NOT EXISTS encouragement_messages (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    patient_id VARCHAR(100) NOT NULL DEFAULT 'P-104',
+    caregiver_id VARCHAR(100) NOT NULL DEFAULT 'USR-02',
+    caregiver_name VARCHAR(100) NOT NULL DEFAULT 'Sarah Jenkins (Mom)',
+    message TEXT NOT NULL,
+    is_read BOOLEAN DEFAULT FALSE,
+    type VARCHAR(50) DEFAULT 'encouragement',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Row Level Security (RLS) Configuration
 ALTER TABLE patient_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE digital_twin_vectors ENABLE ROW LEVEL SECURITY;
+ALTER TABLE encouragement_messages ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY patient_self_access ON patient_profiles 
     FOR ALL USING (auth.uid() = user_id);
+
+CREATE POLICY encouragement_patient_read ON encouragement_messages
+    FOR SELECT USING (auth.uid()::text = patient_id OR patient_id = 'P-104');
+
+CREATE POLICY encouragement_caregiver_all ON encouragement_messages
+    FOR ALL USING (auth.uid()::text = caregiver_id OR caregiver_id = 'USR-02');
 
 -- Spatial Indexes
 CREATE INDEX IF NOT EXISTS idx_safety_zones_spatial ON safety_zones USING GIST (geom);

@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Activity, Bot, Mic, Cpu, BookOpen, History, MapPin, BarChart2, CheckSquare, 
-  AlertTriangle, Sparkles, TrendingUp, Heart, CheckCircle2, Zap, ArrowUpRight, Shield, Award, Clock
+  AlertTriangle, Sparkles, TrendingUp, Heart, CheckCircle2, Zap, ArrowUpRight, Shield, Award, Clock,
+  MessageCircle, MailCheck, Check
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 
@@ -12,11 +13,29 @@ import AIJournal from '../AIJournal';
 import BehaviourTimeline from '../BehaviourTimeline';
 import SmartSafetyZones from '../SmartSafetyZones';
 import EmptyState from '../common/EmptyState';
+import { AegisStorage } from '../../lib/storage';
 
 export default function PatientDashboardView({ activeTab, onSelectTab, onTriggerEmergency, showToast }) {
   const recoveryDays = 42;
   const recoveryScore = 88;
   const relapseRisk = 18;
+
+  // Encouragement Messages State & Real-Time Sync
+  const [encouragements, setEncouragements] = useState([]);
+
+  useEffect(() => {
+    setEncouragements(AegisStorage.getEncouragementMessages());
+    const unsubscribe = AegisStorage.subscribeEncouragementMessages((updated) => {
+      setEncouragements(updated);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const handleMarkAsRead = (id) => {
+    const updated = AegisStorage.markEncouragementRead(id);
+    setEncouragements(updated);
+    showToast({ title: 'Message Marked Read', message: 'Read status updated for your caregiver.', type: 'info' });
+  };
 
   // Patient Daily Goals State
   const [goals, setGoals] = useState([
@@ -48,6 +67,75 @@ export default function PatientDashboardView({ activeTab, onSelectTab, onTrigger
   if (activeTab === 'journal') return <AIJournal />;
   if (activeTab === 'timeline') return <BehaviourTimeline />;
   if (activeTab === 'safety') return <SmartSafetyZones />;
+
+  // Render 💜 Support Messages Sub-View
+  if (activeTab === 'support_messages') {
+    return (
+      <div className="space-y-6">
+        <div className="glass-panel p-6 rounded-2xl border-l-4 border-l-purple-500 flex justify-between items-center">
+          <div>
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              <Heart className="text-purple-400" /> 💜 Support Messages From Care Team
+            </h2>
+            <p className="text-xs text-slate-300 mt-1">Encouraging words sent directly from your family and caregiver supporters.</p>
+          </div>
+          <span className="badge-purple font-mono text-xs">
+            {encouragements.filter(m => !m.is_read).length} UNREAD MESSAGES
+          </span>
+        </div>
+
+        <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+          {encouragements.length === 0 ? (
+            <EmptyState icon={Heart} title="No Support Messages Yet" description="Your family and care team will send you encouraging messages here." />
+          ) : (
+            encouragements.map((item) => (
+              <div 
+                key={item.id} 
+                onClick={() => !item.is_read && handleMarkAsRead(item.id)}
+                className={`p-5 rounded-2xl border transition-all duration-300 space-y-3 cursor-pointer ${
+                  !item.is_read 
+                    ? 'bg-purple-950/30 border-purple-500/50 shadow-lg shadow-purple-950/40' 
+                    : 'bg-slate-900/60 border-slate-800/80 hover:border-slate-700'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="p-2 bg-purple-500/20 text-purple-400 rounded-xl">
+                      <Heart size={16} />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-white text-sm">{item.caregiver_name}</h4>
+                      <p className="text-[10px] text-slate-400 font-mono">{item.display_time}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                      !item.is_read ? 'bg-amber-950 text-amber-300 border border-amber-800 animate-pulse' : 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                    }`}>
+                      {!item.is_read ? '• Unread' : '✓ Read'}
+                    </span>
+                    {!item.is_read && (
+                      <button 
+                        onClick={(e) => { e.stopPropagation(); handleMarkAsRead(item.id); }}
+                        className="px-3 py-1 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-semibold transition"
+                      >
+                        Mark as Read
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <p className="text-xs text-slate-200 bg-slate-950/80 p-4 rounded-xl border border-slate-800/80 leading-relaxed font-sans italic">
+                  "{item.message}"
+                </p>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    );
+  }
 
   // Render Recovery Analytics tab view
   if (activeTab === 'analytics') {
@@ -202,13 +290,22 @@ export default function PatientDashboardView({ activeTab, onSelectTab, onTrigger
           <p className="text-xs text-slate-400 mt-1">Calculated via HRV & REM Sleep</p>
         </div>
 
-        <div className="glass-panel p-5 rounded-2xl border border-slate-800 hover:border-teal-500/40 transition">
+        <div 
+          onClick={() => onSelectTab('support_messages')}
+          className="glass-panel p-5 rounded-2xl border border-purple-500/30 hover:border-purple-500/60 cursor-pointer transition"
+        >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-400 uppercase">Relapse Risk</span>
-            <span className="badge-teal text-[10px]">LOW RISK</span>
+            <span className="text-xs font-bold text-slate-400 uppercase">Support Messages</span>
+            <span className="badge-purple">
+              {encouragements.filter(m => !m.is_read).length} UNREAD
+            </span>
           </div>
-          <div className="text-3xl font-black text-teal-300 font-mono">{relapseRisk}%</div>
-          <p className="text-xs text-slate-400 mt-1">ML Digital Twin Vector</p>
+          <div className="text-3xl font-black text-purple-300 font-mono">
+            {encouragements.length} Received
+          </div>
+          <p className="text-xs text-purple-400 mt-1 flex items-center gap-1">
+            <Heart size={12} /> Tap to view care messages →
+          </p>
         </div>
 
         <div className="glass-panel p-5 rounded-2xl border border-slate-800 hover:border-teal-500/40 transition">
@@ -218,6 +315,51 @@ export default function PatientDashboardView({ activeTab, onSelectTab, onTrigger
           </div>
           <div className="text-sm font-bold text-white mt-1">Morning Reset Done</div>
           <p className="text-xs text-slate-400 mt-1">1 goal remaining today</p>
+        </div>
+      </div>
+
+      {/* Support From Your Care Team Widget */}
+      <div className="glass-panel p-6 rounded-2xl border border-purple-500/30 space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="flex items-center gap-2">
+            <Heart size={16} className="text-purple-400" />
+            <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+              Support From Your Care Team
+            </h3>
+          </div>
+          <button 
+            onClick={() => onSelectTab('support_messages')}
+            className="text-xs font-bold text-purple-400 hover:underline flex items-center gap-1"
+          >
+            View All ({encouragements.length}) →
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {encouragements.slice(0, 3).map((item) => (
+            <div 
+              key={item.id}
+              onClick={() => { handleMarkAsRead(item.id); onSelectTab('support_messages'); }}
+              className={`p-4 rounded-xl border cursor-pointer transition space-y-2 ${
+                !item.is_read ? 'bg-purple-950/40 border-purple-500/50' : 'bg-slate-900/60 border-slate-800/80 hover:border-slate-700'
+              }`}
+            >
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-white flex items-center gap-1">
+                  💜 {item.caregiver_name}
+                </span>
+                <span className="text-[10px] font-mono text-slate-400">{item.display_time}</span>
+              </div>
+              <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed italic">
+                "{item.message}"
+              </p>
+              {!item.is_read && (
+                <span className="inline-block text-[9px] font-bold uppercase text-amber-400 bg-amber-950/60 border border-amber-800/60 px-1.5 py-0.5 rounded font-mono">
+                  Unread
+                </span>
+              )}
+            </div>
+          ))}
         </div>
       </div>
 

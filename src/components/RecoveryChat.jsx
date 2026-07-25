@@ -1,8 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Send, Image, FileText, Camera, ShieldCheck, AlertCircle, Bot, User, Sparkles, CheckCircle2, Lock, Paperclip, RefreshCw } from 'lucide-react';
+import { Send, Image, FileText, Camera, ShieldCheck, AlertCircle, Bot, User, Sparkles, CheckCircle2, Lock, Paperclip, RefreshCw, Heart } from 'lucide-react';
 import { AegisStorage } from '../lib/storage';
 
 export default function RecoveryChat({ onTriggerEmergency }) {
+  const [latestEncouragement, setLatestEncouragement] = useState(null);
+
+  useEffect(() => {
+    const list = AegisStorage.getEncouragementMessages();
+    if (list && list.length > 0) {
+      setLatestEncouragement(list[0]);
+    }
+  }, []);
+
   const demoMessages = [
     {
       id: 'DEMO-MSG-1',
@@ -82,11 +91,19 @@ export default function RecoveryChat({ onTriggerEmergency }) {
       return;
     }
 
-    // Dynamic Gemini-powered CBT AI Response Generator
+    // Dynamic Gemini-powered CBT AI Response Generator with Encouragement Awareness
     const generateDynamicResponse = (promptText) => {
       const p = promptText.toLowerCase();
       
-      if (p.includes('stress') || p.includes('overwhelmed') || p.includes('work') || p.includes('pressure')) {
+      if (p.includes('caregiver') || p.includes('encourag') || p.includes('support') || p.includes('message') || p.includes('mom') || p.includes('sarah')) {
+        const encMsg = latestEncouragement ? latestEncouragement.message : "Keep going! We're proud of you ❤️";
+        const encAuthor = latestEncouragement ? latestEncouragement.caregiver_name : "Sarah Jenkins (Caregiver)";
+        return {
+          agent: 'Aegis Recovery Coach',
+          text: `I noticed your caregiver ${encAuthor} recently sent you an encouraging message:\n\n"${encMsg}"\n\nRemember that your support network believes in you during your 42-day recovery journey! What goal can we focus on today?`,
+          actionButtons: ['View Support Messages', 'Guide Somatic Reset', 'Daily Checklist']
+        };
+      } else if (p.includes('stress') || p.includes('overwhelmed') || p.includes('work') || p.includes('pressure')) {
         return {
           agent: 'Aegis CBT Recovery Coach',
           text: `I hear how heavy that stress feels, Alex. When stress accumulates, your nervous system defaults to old coping pathways. Let's practice Cognitive Restructuring: 1) Identify the stressor, 2) Pause for 3 deep breaths, 3) Choose a positive micro-action. Would you like to do a 3-minute somatic reset?`,
@@ -160,7 +177,6 @@ export default function RecoveryChat({ onTriggerEmergency }) {
 
     setTimeout(() => {
       setIsScanning(false);
-      // Add automated OCR analysis message
       setMessages(prev => [
         ...prev,
         {
@@ -205,6 +221,18 @@ export default function RecoveryChat({ onTriggerEmergency }) {
           </button>
         </div>
       </div>
+
+      {/* Latest Caregiver Encouragement Banner if present */}
+      {latestEncouragement && (
+        <div className="p-3 bg-purple-950/40 border border-purple-500/40 rounded-xl text-xs text-purple-200 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Heart size={14} className="text-purple-400 shrink-0" />
+            <span className="font-bold text-white">Caregiver Encouragement Active:</span>
+            <span className="italic text-slate-300">"{latestEncouragement.message}"</span>
+          </div>
+          <span className="text-[10px] text-slate-400 font-mono shrink-0">{latestEncouragement.caregiver_name}</span>
+        </div>
+      )}
 
       {/* Chat History Window */}
       <div className="flex-1 glass-panel p-4 md:p-6 rounded-2xl border border-slate-800 overflow-y-auto space-y-4">
@@ -330,14 +358,14 @@ export default function RecoveryChat({ onTriggerEmergency }) {
         {/* Quick Suggestion Pills */}
         <div className="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
           <span className="font-semibold text-slate-500">Quick Tools:</span>
+          <button onClick={() => sendMessage("What encouraging message did my caregiver send me?")} className="px-2.5 py-1 bg-purple-950/60 hover:bg-purple-900 rounded-md border border-purple-800/60 text-purple-300 font-semibold">
+            💜 Caregiver Encouragement
+          </button>
           <button onClick={() => sendMessage("Guide me through CBT urge surfing")} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 rounded-md border border-slate-800 text-slate-300">
             🌊 CBT Urge Surfing
           </button>
           <button onClick={() => sendMessage("Generate my daily relapse prevention checklist")} className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 rounded-md border border-slate-800 text-slate-300">
             📋 Daily Safety Checklist
-          </button>
-          <button onClick={() => sendMessage("I need help, emergency trigger!")} className="px-2.5 py-1 bg-rose-950/60 hover:bg-rose-900 text-rose-300 rounded-md border border-rose-800 font-semibold">
-            🚨 Emergency Crisis Trigger
           </button>
         </div>
       </div>

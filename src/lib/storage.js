@@ -9,10 +9,112 @@ const STORAGE_KEYS = {
   CHATS: 'aegis_user_chats_v1',
   PATIENTS: 'aegis_user_patients_v1',
   CAREGIVER_ALERTS: 'aegis_user_caregiver_alerts_v1',
-  ADMIN_USERS: 'aegis_user_admin_users_v1'
+  ADMIN_USERS: 'aegis_user_admin_users_v1',
+  ENCOURAGEMENTS: 'aegis_user_encouragements_v1'
 };
 
+const DEFAULT_ENCOURAGEMENTS = [
+  {
+    id: 'ENC-001',
+    patient_id: 'P-104',
+    caregiver_id: 'USR-02',
+    caregiver_name: 'Sarah Jenkins (Loved One)',
+    message: "Keep going! We're proud of you ❤️",
+    created_at: new Date(Date.now() - 3600000 * 4).toISOString(),
+    display_time: 'Today • 9:30 AM',
+    is_read: false,
+    type: 'encouragement'
+  },
+  {
+    id: 'ENC-002',
+    patient_id: 'P-104',
+    caregiver_id: 'USR-02',
+    caregiver_name: 'Sarah Jenkins (Loved One)',
+    message: "One day at a time. You can do this. 42 days of strength!",
+    created_at: new Date(Date.now() - 3600000 * 28).toISOString(),
+    display_time: 'Yesterday • 5:15 PM',
+    is_read: true,
+    type: 'encouragement'
+  }
+];
+
 export const AegisStorage = {
+  // --- Encouragement Messages Storage & Real-Time Sync ---
+  getEncouragementMessages: () => {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.ENCOURAGEMENTS);
+      if (!data) {
+        localStorage.setItem(STORAGE_KEYS.ENCOURAGEMENTS, JSON.stringify(DEFAULT_ENCOURAGEMENTS));
+        return DEFAULT_ENCOURAGEMENTS;
+      }
+      return JSON.parse(data);
+    } catch (e) {
+      console.warn('Failed to load encouragement messages:', e);
+      return DEFAULT_ENCOURAGEMENTS;
+    }
+  },
+
+  saveEncouragementMessage: (msg) => {
+    try {
+      const existing = AegisStorage.getEncouragementMessages();
+      const newMsg = {
+        id: `ENC-${Date.now()}`,
+        patient_id: msg.patient_id || 'P-104',
+        caregiver_id: msg.caregiver_id || 'USR-02',
+        caregiver_name: msg.caregiver_name || 'Sarah Jenkins (Loved One)',
+        message: msg.message,
+        created_at: new Date().toISOString(),
+        display_time: 'Just now',
+        is_read: false,
+        type: 'encouragement'
+      };
+      const updated = [newMsg, ...existing];
+      localStorage.setItem(STORAGE_KEYS.ENCOURAGEMENTS, JSON.stringify(updated));
+      window.dispatchEvent(new CustomEvent('aegis_encouragement_updated', { detail: updated }));
+      return updated;
+    } catch (e) {
+      console.warn('Failed to save encouragement message:', e);
+      return [];
+    }
+  },
+
+  markEncouragementRead: (id) => {
+    try {
+      const existing = AegisStorage.getEncouragementMessages();
+      const updated = existing.map(m => m.id === id ? { ...m, is_read: true } : m);
+      localStorage.setItem(STORAGE_KEYS.ENCOURAGEMENTS, JSON.stringify(updated));
+      window.dispatchEvent(new CustomEvent('aegis_encouragement_updated', { detail: updated }));
+      return updated;
+    } catch (e) {
+      return [];
+    }
+  },
+
+  deleteEncouragementMessage: (id) => {
+    try {
+      const existing = AegisStorage.getEncouragementMessages();
+      const updated = existing.filter(m => m.id !== id);
+      localStorage.setItem(STORAGE_KEYS.ENCOURAGEMENTS, JSON.stringify(updated));
+      window.dispatchEvent(new CustomEvent('aegis_encouragement_updated', { detail: updated }));
+      return updated;
+    } catch (e) {
+      return [];
+    }
+  },
+
+  getUnreadEncouragementCount: () => {
+    const list = AegisStorage.getEncouragementMessages();
+    return list.filter(m => !m.is_read).length;
+  },
+
+  subscribeEncouragementMessages: (callback) => {
+    const handler = (e) => {
+      callback(e.detail || AegisStorage.getEncouragementMessages());
+    };
+    window.addEventListener('aegis_encouragement_updated', handler);
+    return () => window.removeEventListener('aegis_encouragement_updated', handler);
+  },
+
   // --- Journal Storage ---
   getSavedJournals: () => {
     try {
