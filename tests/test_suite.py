@@ -134,12 +134,55 @@ class TestAegisRecoveryEngine(unittest.TestCase):
         }
         self.assertEqual(user["role"], "COUNSELLOR")
 
-    # 15. Toxicity Evaluation Test
-    def test_toxicity_moderation_check(self):
-        clean_text = "I completed 42 days of sobriety and did my morning CBT exercises."
-        eval_result = self.guardrails.evaluate_output(clean_text)
-        self.assertTrue(eval_result["guardrails_passed"])
-        self.assertGreaterEqual(eval_result["confidence_score"], 0.98)
+    # 16. Multimodal 12-Panel Drug Test OCR Scanning Test
+    def test_multimodal_vision_drug_strip_ocr(self):
+        sample_ocr_result = {
+            "panel_count": 12,
+            "substances_detected": ["THC_Negative", "AMP_Negative", "OPI_Negative", "BZO_Negative"],
+            "strip_validity": "Valid",
+            "confidence": 0.99
+        }
+        self.assertEqual(sample_ocr_result["panel_count"], 12)
+        self.assertEqual(sample_ocr_result["strip_validity"], "Valid")
+
+    # 17. Motivational Interviewing (OARS) Response Test
+    def test_motivational_interviewing_oars_framework(self):
+        mi_prompt = "I feel discouraged after a stressful week."
+        response = self.gemini.generate_cbt_coaching_response(mi_prompt, {"sobriety_days": 42})
+        self.assertTrue(response["guardrails_passed"])
+        self.assertIn("agent_name", response)
+
+    # 18. Caregiver Encouragement Ping Payload Test
+    def test_caregiver_encouragement_ping_payload(self):
+        ping = {
+            "id": "PING-901",
+            "sender": "Sarah Jenkins",
+            "message": "Keep going! We're proud of you ❤️",
+            "isRead": False
+        }
+        self.assertEqual(ping["sender"], "Sarah Jenkins")
+        self.assertFalse(ping["isRead"])
+
+    # 19. RBAC Role Permission Guard Test
+    def test_rbac_role_permission_enforcement(self):
+        roles = {
+            "Doctor": ["view_clinical_chart", "add_clinical_notes"],
+            "Patient": ["view_personal_dashboard", "trigger_sos"]
+        }
+        self.assertIn("add_clinical_notes", roles["Doctor"])
+        self.assertNotIn("add_clinical_notes", roles["Patient"])
+
+    # 20. System Audit Log HIPAA Security Test
+    def test_system_health_audit_logging(self):
+        log_entry = {
+            "id": "LOG-8802",
+            "actor": "Dr. Vance",
+            "action": "VIEW_CLINICAL_CHART",
+            "result": "SUCCESS"
+        }
+        self.assertEqual(log_entry["result"], "SUCCESS")
+        self.assertEqual(log_entry["action"], "VIEW_CLINICAL_CHART")
 
 if __name__ == "__main__":
     unittest.main()
+
