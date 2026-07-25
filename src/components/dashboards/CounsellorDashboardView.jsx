@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { 
   UserCheck, BookOpen, Calendar, MessageSquare, CheckCircle2, FileText, Clock, Sparkles, 
-  Users, CheckSquare, Plus, ArrowRight, ShieldCheck, Heart
+  Users, CheckSquare, Plus, ArrowRight, ShieldCheck, Heart, Download, Copy, RefreshCw, History, Search
 } from 'lucide-react';
 import EmptyState from '../common/EmptyState';
 
 export default function CounsellorDashboardView({ activeTab, onSelectTab, showToast }) {
+  const [selectedPatientSummary, setSelectedPatientSummary] = useState('Alex Jenkins');
+  const [isGenerating, setIsGenerating] = useState(false);
+
   const [sessions, setSessions] = useState([
-    { id: 'SESS-101', patient: 'Alex Jenkins', topic: 'CBT Trigger Management & Urge Surfing', time: 'Today, 2:00 PM', status: 'Scheduled', notes: 'Discussed evening commute triggers. Recommended 4-7-8 breathing.' },
+    { id: 'SESS-101', patient: 'Alex Jenkins', topic: 'CBT Trigger Management & Urge Surfing', time: 'Today, 2:00 PM', status: 'Completed', notes: 'Discussed evening commute triggers. Recommended 4-7-8 breathing.' },
     { id: 'SESS-102', patient: 'Marcus Brody', topic: 'Relapse Prevention & Environmental Cues', time: 'Today, 4:30 PM', status: 'In Review', notes: 'Evaluated workplace stress dynamics. Assigned cognitive restructuring.' },
     { id: 'SESS-103', patient: 'Elena Rostova', topic: 'Post-Milestone Sobriety Maintenance', time: 'Tomorrow, 10:00 AM', status: 'Scheduled', notes: 'Celebrated 90-day milestone! Setting long-term maintenance goals.' }
   ]);
@@ -32,7 +35,15 @@ export default function CounsellorDashboardView({ activeTab, onSelectTab, showTo
     showToast({ title: 'Launching Telehealth', message: `Initializing encrypted session ${id}...`, type: 'info' });
   };
 
-  // Render Sub-Views based on activeTab
+  const handleGenerateAISummary = () => {
+    setIsGenerating(true);
+    setTimeout(() => {
+      setIsGenerating(false);
+      showToast({ title: 'AI Summary Generated', message: `Gemini 1.5 Pro extracted clinical session insights for ${selectedPatientSummary}.`, type: 'success' });
+    }, 1200);
+  };
+
+  // 1. ASSIGNED PATIENTS SUB-VIEW
   if (activeTab === 'patients') {
     return (
       <div className="space-y-6">
@@ -66,14 +77,129 @@ export default function CounsellorDashboardView({ activeTab, onSelectTab, showTo
     );
   }
 
-  if (activeTab === 'notes' || activeTab === 'summary') {
+  // 2. AI SESSION SUMMARY SUB-VIEW (Dedicated for activeTab === 'summary')
+  if (activeTab === 'summary') {
+    return (
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="glass-panel p-6 rounded-2xl border-l-4 border-l-amber-500 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="badge-amber flex items-center gap-1">
+                <Sparkles size={12} /> GEMINI 1.5 PRO NLP ENGINE
+              </span>
+              <span className="text-xs font-mono text-slate-400">Automatic Clinical Transcript Analytics</span>
+            </div>
+            <h2 className="text-xl md:text-2xl font-bold text-white">AI Session Summaries & Key Clinical Insights</h2>
+            <p className="text-xs md:text-sm text-slate-300">
+              Natural Language Processing extracts triggers, CBT homework completion, and emotional sentiment progress.
+            </p>
+          </div>
+
+          <button 
+            onClick={handleGenerateAISummary}
+            disabled={isGenerating}
+            className="px-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs flex items-center gap-2 transition shadow-lg shadow-amber-600/30 shrink-0"
+          >
+            <RefreshCw size={14} className={isGenerating ? "animate-spin" : ""} />
+            {isGenerating ? 'Analyzing Transcript...' : 'Generate New AI Summary'}
+          </button>
+        </div>
+
+        {/* Patient Selector Pills */}
+        <div className="flex gap-2 border-b border-slate-800 pb-3">
+          {['Alex Jenkins', 'Marcus Brody', 'Elena Rostova'].map((pName) => (
+            <button
+              key={pName}
+              onClick={() => setSelectedPatientSummary(pName)}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+                selectedPatientSummary === pName 
+                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' 
+                  : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'
+              }`}
+            >
+              👤 {pName}
+            </button>
+          ))}
+        </div>
+
+        {/* AI Extracted Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-2">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Identified Cue Trigger</span>
+            <h4 className="text-sm font-bold text-rose-300">Evening Commute Cue</h4>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Autonomic craving spike triggered by proximity to former social cue environment.
+            </p>
+          </div>
+
+          <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-2">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">CBT Interventions Applied</span>
+            <h4 className="text-sm font-bold text-teal-300">4-7-8 Grounding & Urge Surfing</h4>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Successfully completed 3-minute somatic reset. Autonomic HRV stabilized to 62ms.
+            </p>
+          </div>
+
+          <div className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-2">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sentiment Score Delta</span>
+            <h4 className="text-sm font-bold text-emerald-400">+0.88 Positive Shift</h4>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              NLP sentiment moved from anxiety (-0.32) pre-session to high self-efficacy (+0.88).
+            </p>
+          </div>
+        </div>
+
+        {/* Full AI Transcript Summary */}
+        <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <FileText size={16} className="text-amber-400" /> Executive Clinical Summary ({selectedPatientSummary})
+            </h3>
+            <div className="flex gap-2">
+              <button 
+                onClick={() => showToast({ title: 'Summary Copied', message: 'Copied session note to clipboard.', type: 'info' })}
+                className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1 transition"
+              >
+                <Copy size={12} /> Copy Note
+              </button>
+              <button 
+                onClick={() => showToast({ title: 'Exporting Summary', message: 'Exported session summary PDF.', type: 'success' })}
+                className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-teal-300 border border-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1 transition"
+              >
+                <Download size={12} /> Export PDF
+              </button>
+            </div>
+          </div>
+
+          <div className="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-3 text-xs text-slate-200 leading-relaxed font-sans">
+            <p>
+              <strong className="text-amber-300">Subjective:</strong> Patient {selectedPatientSummary} reports high emotional resilience over the past 7 days, maintaining {selectedPatientSummary === 'Alex Jenkins' ? '42' : selectedPatientSummary === 'Marcus Brody' ? '14' : '90'} days of continuous recovery. Identified mild craving escalation during evening commute.
+            </p>
+            <p>
+              <strong className="text-teal-300">Objective:</strong> Biometric digital twin vector indicates HRV 62ms, sleep 7.5h, stress 40/100. Relapse risk prediction model: 18% (Low Risk).
+            </p>
+            <p>
+              <strong className="text-purple-300">Assessment:</strong> High engagement with CBT urge surfing tools. Strong family caregiver support network (Sarah Jenkins).
+            </p>
+            <p>
+              <strong className="text-emerald-300">Plan:</strong> Continue daily voice companion check-ins, complete weekly CBT reflection journal, maintain current Geofence Smart Safety Zones.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 3. SESSION NOTES SUB-VIEW (Dedicated for activeTab === 'notes')
+  if (activeTab === 'notes') {
     return (
       <div className="space-y-6">
         <div className="glass-panel p-6 rounded-2xl border-l-4 border-l-purple-500">
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Sparkles className="text-purple-400" /> AI Session Summaries & Therapy Notes
+            <BookOpen className="text-purple-400" /> Therapy Session Progress Notes
           </h2>
-          <p className="text-xs text-slate-300 mt-1">Gemini NLP summaries generated from patient therapy transcripts.</p>
+          <p className="text-xs text-slate-300 mt-1">Immutable progress notes and therapeutic evaluations for your caseload.</p>
         </div>
 
         <div className="space-y-3">
@@ -81,7 +207,7 @@ export default function CounsellorDashboardView({ activeTab, onSelectTab, showTo
             <div key={s.id} className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-2">
               <div className="flex justify-between items-center">
                 <span className="font-bold text-white text-sm">{s.patient} ({s.id})</span>
-                <span className="badge-teal text-[10px]">{s.time}</span>
+                <span className="badge-purple text-[10px]">{s.time}</span>
               </div>
               <p className="text-xs font-semibold text-teal-300">Topic: {s.topic}</p>
               <p className="text-xs text-slate-300 bg-slate-900/80 p-3 rounded-xl border border-slate-800 leading-relaxed">
@@ -94,6 +220,7 @@ export default function CounsellorDashboardView({ activeTab, onSelectTab, showTo
     );
   }
 
+  // 4. FOLLOW-UP TASKS SUB-VIEW
   if (activeTab === 'tasks') {
     return (
       <div className="space-y-6">
@@ -130,7 +257,38 @@ export default function CounsellorDashboardView({ activeTab, onSelectTab, showTo
     );
   }
 
-  // Default: Therapy Dashboard View
+  // 5. THERAPY TIMELINE SUB-VIEW
+  if (activeTab === 'timeline') {
+    return (
+      <div className="space-y-6">
+        <div className="glass-panel p-6 rounded-2xl border-l-4 border-l-blue-500">
+          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+            <History className="text-blue-400" /> Therapy Longitudinal Timeline
+          </h2>
+          <p className="text-xs text-slate-300 mt-1">Chronological history of therapy milestones and clinical interventions.</p>
+        </div>
+
+        <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+          {[
+            { date: '2026-07-25 14:00', title: 'CBT Trigger Management Session', patient: 'Alex Jenkins', note: 'Reviewed 4-7-8 breathing and urge surfing' },
+            { date: '2026-07-23 11:30', title: 'Workplace Stress Intervention', patient: 'Marcus Brody', note: 'Assigned cognitive restructuring worksheet' },
+            { date: '2026-07-21 10:00', title: '90-Day Sobriety Milestone Review', patient: 'Elena Rostova', note: 'Optimal maintenance plan verified' }
+          ].map((item, idx) => (
+            <div key={idx} className="p-4 bg-slate-900/60 border border-slate-800 rounded-xl text-xs space-y-1">
+              <div className="flex justify-between items-center">
+                <span className="font-bold text-white">{item.title}</span>
+                <span className="text-[10px] font-mono text-teal-400">{item.date}</span>
+              </div>
+              <p className="text-slate-300">Patient: {item.patient}</p>
+              <p className="text-[11px] text-slate-400 font-mono">{item.note}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // DEFAULT: Therapy Dashboard View
   return (
     <div className="space-y-6">
       {/* Header */}

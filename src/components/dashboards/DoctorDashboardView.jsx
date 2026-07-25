@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Shield, Users, FileText, Activity, AlertTriangle, TrendingUp, CheckCircle2, Lock, 
-  Eye, X, Heart, Zap, Layers, Download, Check, Plus, UserPlus, Cpu, Calendar, BarChart2, FileSpreadsheet
+  Eye, X, Heart, Zap, Layers, Download, Check, Plus, UserPlus, Cpu, Calendar, BarChart2, FileSpreadsheet, Search, Filter
 } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, AreaChart, Area } from 'recharts';
 
 import { AegisStorage } from '../../lib/storage';
 import EmptyState from '../common/EmptyState';
@@ -85,6 +85,7 @@ export default function DoctorDashboardView({ activeTab, onSelectTab, showToast 
   const [selectedChart, setSelectedChart] = useState(null);
   const [newNoteText, setNewNoteText] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   // New Patient Form
   const [newPatientName, setNewPatientName] = useState('');
@@ -98,6 +99,13 @@ export default function DoctorDashboardView({ activeTab, onSelectTab, showToast 
 
   const cohort = [...savedPatients, ...demoPatients];
   const highRiskCohort = cohort.filter(p => p.risk.includes('High') || p.risk.includes('Elevated'));
+
+  const filteredCohort = cohort.filter(p => 
+    p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    p.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    p.status.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    p.counsellor.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   const handleAddPatient = () => {
     if (!newPatientName.trim()) return;
@@ -143,7 +151,178 @@ export default function DoctorDashboardView({ activeTab, onSelectTab, showToast 
     { name: 'High Risk', value: cohort.filter(p => p.risk.includes('High')).length, color: '#f43f5e' },
   ];
 
-  // Render Sub-Views based on activeTab
+  // 1. PATIENT QUEUE SUB-VIEW (Dedicated for activeTab === 'queue')
+  if (activeTab === 'queue') {
+    return (
+      <div className="space-y-6">
+        <div className="glass-panel p-6 rounded-2xl border-l-4 border-l-teal-500 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="badge-teal flex items-center gap-1">
+                <Users size={12} /> CLINICAL COHORT DIRECTORY
+              </span>
+              <span className="text-xs font-mono text-slate-400">{cohort.length} Total Patients Monitored</span>
+            </div>
+            <h2 className="text-xl md:text-2xl font-bold text-white">Patient Queue & Cohort Directory</h2>
+            <p className="text-xs md:text-sm text-slate-300">
+              Filter patient roster, review risk stratification scores, and open electronic health charts.
+            </p>
+          </div>
+
+          <button 
+            onClick={() => setShowAddModal(true)}
+            className="px-4 py-2.5 bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-xl text-xs flex items-center gap-2 transition shadow-lg shadow-teal-600/30 shrink-0"
+          >
+            <UserPlus size={16} /> Onboard New Patient
+          </button>
+        </div>
+
+        {/* Search & Filter Bar */}
+        <div className="glass-panel p-4 rounded-xl border border-slate-800 flex items-center gap-3">
+          <Search size={16} className="text-slate-400" />
+          <input 
+            type="text" 
+            placeholder="Search patient queue by name, ID, risk status, or counsellor..." 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="bg-transparent border-none focus:outline-none text-xs text-white w-full placeholder:text-slate-500"
+          />
+        </div>
+
+        {/* Queue Table */}
+        <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <th className="py-3 px-3">Patient ID & Name</th>
+                  <th className="py-3 px-3">Relapse Risk Vector</th>
+                  <th className="py-3 px-3">Recovery Score</th>
+                  <th className="py-3 px-3">Status</th>
+                  <th className="py-3 px-3">Attending Counsellor</th>
+                  <th className="py-3 px-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60 text-xs">
+                {filteredCohort.length === 0 ? (
+                  <tr>
+                    <td colSpan="6" className="py-6 text-center text-slate-500 text-xs">
+                      No patients match your search filter.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredCohort.map((p) => (
+                    <tr key={p.id} className="hover:bg-slate-900/60 transition">
+                      <td className="py-3 px-3">
+                        <p className="font-bold text-white">{p.name}</p>
+                        <span className="text-[10px] font-mono text-slate-500">{p.id}</span>
+                      </td>
+                      <td className="py-3 px-3">
+                        <span className={`font-mono font-bold ${
+                          p.risk.includes('High') ? 'text-rose-400' : p.risk.includes('Elevated') ? 'text-amber-400' : 'text-emerald-400'
+                        }`}>
+                          {p.risk}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 font-mono font-bold text-slate-200">{p.score}/100</td>
+                      <td className="py-3 px-3">
+                        <span className={`px-2.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                          p.status.includes('Crisis') ? 'bg-rose-950 text-rose-300 border border-rose-800' :
+                          p.status.includes('Intervention') ? 'bg-amber-950 text-amber-300 border border-amber-800' :
+                          'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                        }`}>
+                          {p.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-slate-300">{p.counsellor}</td>
+                      <td className="py-3 px-3">
+                        <button 
+                          onClick={() => setSelectedChart(p)}
+                          className="px-3 py-1 bg-teal-600/30 hover:bg-teal-600/50 text-teal-200 border border-teal-500/40 rounded text-[11px] font-semibold transition flex items-center gap-1"
+                        >
+                          <Eye size={12} /> Inspect Chart
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Modal for Chart */}
+        {selectedChart && (
+          <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+            <div className="glass-panel max-w-2xl w-full p-6 rounded-2xl border border-teal-500/40 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-start justify-between border-b border-slate-800 pb-4">
+                <div>
+                  <span className="badge-teal text-[10px]">CLINICAL CHART #{selectedChart.id}</span>
+                  <h3 className="text-xl font-black text-white mt-1">{selectedChart.name}</h3>
+                  <p className="text-xs text-slate-400">Attending: {selectedChart.counsellor} • Status: {selectedChart.status}</p>
+                </div>
+                <button onClick={() => setSelectedChart(null)} className="p-1.5 bg-slate-800 text-slate-400 hover:text-white rounded-lg">
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                <div className="p-3 bg-slate-900/80 border border-slate-800 rounded-xl">
+                  <span className="text-slate-400 text-[10px] uppercase font-bold">HRV Vector</span>
+                  <p className="text-lg font-bold text-white font-mono mt-1">{selectedChart.hrv}</p>
+                </div>
+                <div className="p-3 bg-slate-900/80 border border-slate-800 rounded-xl">
+                  <span className="text-slate-400 text-[10px] uppercase font-bold">REM Sleep</span>
+                  <p className="text-lg font-bold text-white font-mono mt-1">{selectedChart.sleep}</p>
+                </div>
+                <div className="p-3 bg-slate-900/80 border border-slate-800 rounded-xl">
+                  <span className="text-slate-400 text-[10px] uppercase font-bold">Cortisol Stress</span>
+                  <p className="text-lg font-bold text-white font-mono mt-1">{selectedChart.stress}</p>
+                </div>
+                <div className="p-3 bg-slate-900/80 border border-slate-800 rounded-xl">
+                  <span className="text-slate-400 text-[10px] uppercase font-bold">Craving Index</span>
+                  <p className="text-lg font-bold text-white font-mono mt-1">{selectedChart.craving}</p>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-2 border-t border-slate-800">
+                <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider">Add Physician Note</h4>
+                <div className="flex gap-2">
+                  <input 
+                    type="text" 
+                    placeholder="Enter physician note..." 
+                    value={newNoteText}
+                    onChange={(e) => setNewNoteText(e.target.value)}
+                    className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                  />
+                  <button 
+                    onClick={handleAddNote}
+                    className="px-4 py-2 bg-teal-600 text-white font-bold rounded-xl text-xs"
+                  >
+                    Add Note
+                  </button>
+                </div>
+
+                <div className="space-y-2 mt-3">
+                  {selectedChart.notes && selectedChart.notes.map((n, idx) => (
+                    <div key={idx} className="p-3 bg-slate-900/60 border border-slate-800 rounded-xl text-xs space-y-1">
+                      <div className="flex justify-between text-[11px]">
+                        <span className="font-bold text-teal-300">{n.author}</span>
+                        <span className="font-mono text-slate-500">{n.date}</span>
+                      </div>
+                      <p className="text-slate-300">{n.note}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 2. HIGH RISK PATIENTS SUB-VIEW
   if (activeTab === 'high_risk') {
     return (
       <div className="space-y-6">
@@ -185,6 +364,7 @@ export default function DoctorDashboardView({ activeTab, onSelectTab, showToast 
     );
   }
 
+  // 3. AI DIAGNOSIS SUPPORT SUB-VIEW
   if (activeTab === 'diagnosis') {
     return (
       <div className="space-y-6">
@@ -226,6 +406,47 @@ export default function DoctorDashboardView({ activeTab, onSelectTab, showToast 
     );
   }
 
+  // 4. RECOVERY REPORTS SUB-VIEW
+  if (activeTab === 'reports') {
+    return (
+      <div className="space-y-6">
+        <div className="glass-panel p-6 rounded-2xl border-l-4 border-l-emerald-500 flex justify-between items-center">
+          <div>
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              <FileSpreadsheet className="text-emerald-400" /> Clinical Recovery & Outcomes Reports
+            </h2>
+            <p className="text-xs text-slate-300 mt-1">Exportable HIPAA compliance summaries and cohort progress digests.</p>
+          </div>
+          <button 
+            onClick={() => showToast({ title: 'Report Downloaded', message: 'Cohort_Outcomes_July_2026.pdf exported successfully.', type: 'success' })}
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center gap-2 shadow-lg"
+          >
+            <Download size={14} /> Download Clinical Digest
+          </button>
+        </div>
+
+        <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-3 text-xs">
+          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-xl flex justify-between items-center">
+            <div>
+              <h4 className="font-bold text-white text-sm">Monthly Relapse Efficacy Digest (July 2026)</h4>
+              <p className="text-slate-400">148 Monitored Patients • 89.2% Prevention Efficacy • 12 Zero-Typing SOS Events</p>
+            </div>
+            <span className="badge-teal text-[10px]">VERIFIED</span>
+          </div>
+
+          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-xl flex justify-between items-center">
+            <div>
+              <h4 className="font-bold text-white text-sm">Quarterly SUD Recovery Outcome Summary (Q2 2026)</h4>
+              <p className="text-slate-400">412 Total Cohort Patients • Avg Sobriety 64 Days • 0 Fatal Relapse Incidents</p>
+            </div>
+            <span className="badge-purple text-[10px]">ARCHIVED</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 5. APPOINTMENT MANAGEMENT SUB-VIEW
   if (activeTab === 'appointments') {
     return (
       <div className="space-y-6">
@@ -261,7 +482,46 @@ export default function DoctorDashboardView({ activeTab, onSelectTab, showToast 
     );
   }
 
-  // Default: Doctor Clinical Dashboard Overview View
+  // 6. CLINICAL ANALYTICS SUB-VIEW
+  if (activeTab === 'analytics') {
+    return (
+      <div className="space-y-6">
+        <div className="glass-panel p-6 rounded-2xl border-l-4 border-l-purple-500">
+          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+            <BarChart2 className="text-purple-400" /> Clinical Population Telemetry & Analytics
+          </h2>
+          <p className="text-xs text-slate-300 mt-1">Biometric risk trends and clinical outcome correlations across your cohort.</p>
+        </div>
+
+        <div className="glass-panel p-6 rounded-2xl border border-slate-800">
+          <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-4">Cohort Recovery Score Distribution</h3>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={[
+                { week: 'Week 1', score: 72 },
+                { week: 'Week 2', score: 75 },
+                { week: 'Week 3', score: 78 },
+                { week: 'Week 4', score: 81.4 }
+              ]}>
+                <defs>
+                  <linearGradient id="doctorScoreColor" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#a855f7" stopOpacity={0.4}/>
+                    <stop offset="95%" stopColor="#a855f7" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <XAxis dataKey="week" stroke="#64748b" fontSize={11} />
+                <YAxis stroke="#64748b" fontSize={11} domain={[0, 100]} />
+                <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }} />
+                <Area type="monotone" dataKey="score" stroke="#a855f7" fillOpacity={1} fill="url(#doctorScoreColor)" name="Cohort Avg Score" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // DEFAULT: Doctor Clinical Dashboard Overview View
   return (
     <div className="space-y-6">
       {/* Header Bar */}
