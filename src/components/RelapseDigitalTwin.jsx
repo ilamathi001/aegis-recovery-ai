@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Cpu, Activity, AlertTriangle, ShieldCheck, Heart, Zap, RefreshCw, Layers, TrendingUp, Info } from 'lucide-react';
 
 export default function RelapseDigitalTwin() {
@@ -14,9 +14,10 @@ export default function RelapseDigitalTwin() {
   const [recoveryScore, setRecoveryScore] = useState(88); // 0-100
   const [simulatedOutlook, setSimulatedOutlook] = useState('Stable / High Resilience');
 
+  const canvasRef = useRef(null);
+
   // Recalculate Risk & Score on Slider Changes
   useEffect(() => {
-    // Risk formula: Craving(0.35) + Stress(0.30) + Trigger(0.20) + (100 - HRV/1.2)*0.10 + (8 - Sleep)*5
     const computedRisk = Math.min(100, Math.max(0, Math.round(
       (craving * 0.35) +
       (stress * 0.30) +
@@ -39,6 +40,78 @@ export default function RelapseDigitalTwin() {
     }
   }, [craving, sleep, hrv, stress, triggerProximity]);
 
+  // Animated HTML5 Canvas Neural Constellation Visualizer
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let animationFrameId;
+
+    const width = canvas.width = canvas.offsetWidth;
+    const height = canvas.height = canvas.offsetHeight;
+
+    const nodes = [
+      { x: width * 0.2, y: height * 0.3, label: 'Craving', val: craving, color: '#f59e0b' },
+      { x: width * 0.5, y: height * 0.2, label: 'HRV', val: hrv, color: '#2dd4bf' },
+      { x: width * 0.8, y: height * 0.35, label: 'Stress', val: stress, color: '#c084fc' },
+      { x: width * 0.3, y: height * 0.75, label: 'Sleep', val: sleep * 10, color: '#60a5fa' },
+      { x: width * 0.7, y: height * 0.75, label: 'Trigger', val: triggerProximity, color: '#f43f5e' }
+    ];
+
+    let angle = 0;
+
+    const render = () => {
+      ctx.clearRect(0, 0, width, height);
+      angle += 0.02;
+
+      // Draw pulse grid lines
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          ctx.beginPath();
+          ctx.moveTo(nodes[i].x, nodes[i].y);
+          ctx.lineTo(nodes[j].x, nodes[j].y);
+          ctx.stroke();
+        }
+      }
+
+      // Draw dynamic nodes with aura glow
+      nodes.forEach((node, i) => {
+        const pulse = Math.sin(angle + i) * 3;
+        const radius = 12 + pulse;
+
+        // Aura glow
+        const gradient = ctx.createRadialGradient(node.x, node.y, 2, node.x, node.y, radius * 2.5);
+        gradient.addColorStop(0, node.color);
+        gradient.addColorStop(1, 'rgba(0,0,0,0)');
+
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, radius * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Node center
+        ctx.fillStyle = node.color;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Node label
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = '10px Plus Jakarta Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(node.label, node.x, node.y + radius + 14);
+      });
+
+      animationFrameId = requestAnimationFrame(render);
+    };
+
+    render();
+
+    return () => cancelAnimationFrame(animationFrameId);
+  }, [craving, sleep, hrv, stress, triggerProximity]);
+
   const resetToBaseline = () => {
     setCraving(20);
     setSleep(8.0);
@@ -58,21 +131,21 @@ export default function RelapseDigitalTwin() {
             </span>
             <span className="text-xs font-mono text-slate-400">Sync: Apple Watch Series 9 & Oura Ring</span>
           </div>
-          <h2 className="text-xl md:text-2xl font-bold text-white">Relapse Risk Digital Twin</h2>
+          <h2 className="text-xl md:text-2xl font-bold text-white">Relapse Risk Digital Twin Engine</h2>
           <p className="text-xs md:text-sm text-slate-300">
-            Real-time biometric simulation & predictive neural behavior modeling for proactive intervention.
+            Real-time neural particle visualization & predictive neural behavior modeling for proactive intervention.
           </p>
         </div>
 
         <button 
           onClick={resetToBaseline}
-          className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-teal-300 border border-teal-500/30 rounded-xl text-xs font-semibold flex items-center gap-2 transition"
+          className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-teal-300 border border-teal-500/30 rounded-xl text-xs font-semibold flex items-center gap-2 transition shadow-md"
         >
           <RefreshCw size={14} /> Reset Biometric Baseline
         </button>
       </div>
 
-      {/* Main Grid: Twin Score & Risk Visualizers */}
+      {/* Main Grid: Twin Score & Animated Canvas Constellation */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Daily Recovery Gauge */}
         <div className="glass-panel p-6 rounded-2xl border border-slate-800 flex flex-col items-center justify-center text-center relative overflow-hidden">
@@ -114,17 +187,25 @@ export default function RelapseDigitalTwin() {
           </div>
         </div>
 
-        {/* Neural Vector Nodes / Digital Twin Canvas Visualizer */}
-        <div className="lg:col-span-2 glass-panel p-6 rounded-2xl border border-slate-800 flex flex-col justify-between">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+        {/* Neural Vector Interactive Visualizer with HTML5 Canvas Constellation */}
+        <div className="lg:col-span-2 glass-panel p-6 rounded-2xl border border-slate-800 flex flex-col justify-between space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
-              <Activity size={16} className="text-teal-400" /> Biometric Neural State Vectors
+              <Activity size={16} className="text-teal-400" /> Neural Biometric Constellation
             </h3>
-            <span className="badge-purple">LSTM Predictive Model v2</span>
+            <span className="badge-purple">CANVAS PARTICLE RENDERER</span>
+          </div>
+
+          {/* HTML5 Canvas Radar Node Constellation */}
+          <div className="w-full h-36 bg-slate-950/80 rounded-xl border border-slate-800 relative overflow-hidden">
+            <canvas ref={canvasRef} className="w-full h-full block"></canvas>
+            <div className="absolute top-2 left-2 text-[10px] font-mono text-slate-400 bg-slate-900/80 px-2 py-0.5 rounded border border-slate-800">
+              Neural Mesh Dynamics: Connected
+            </div>
           </div>
 
           {/* Interactive Simulation Sliders */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             {/* Craving Index */}
             <div>
               <div className="flex justify-between text-xs font-semibold mb-1">
@@ -217,56 +298,11 @@ export default function RelapseDigitalTwin() {
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+          <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
             <span className="flex items-center gap-1">
               <Info size={12} className="text-teal-400" /> Dynamic weights updated every 15 min via continuous biometrics.
             </span>
             <span className="font-mono text-emerald-400">Auto-Mitigation Active</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Recommended Predictive Interventions */}
-      <div className="glass-panel p-6 rounded-2xl border border-slate-800">
-        <h3 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
-          <TrendingUp size={16} className="text-teal-400" /> AI-Generated Micro-Interventions (Preventative Action Plan)
-        </h3>
-        
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-slate-900/60 border border-teal-500/30 p-4 rounded-xl">
-            <div className="flex items-center justify-between mb-2">
-              <span className="badge-teal">COGNITIVE TASK</span>
-              <span className="text-[10px] text-slate-400">Target: Craving Reduction</span>
-            </div>
-            <h4 className="text-sm font-bold text-white mb-1">Guided Urge Surfing Meditation</h4>
-            <p className="text-xs text-slate-300 mb-3">5-minute voice-guided mindfulness session to ride out peak dopamine spikes.</p>
-            <button className="w-full py-2 bg-teal-600/30 hover:bg-teal-600/50 text-teal-200 border border-teal-500/40 rounded-lg text-xs font-semibold transition">
-              Launch Voice Guide
-            </button>
-          </div>
-
-          <div className="bg-slate-900/60 border border-purple-500/30 p-4 rounded-xl">
-            <div className="flex items-center justify-between mb-2">
-              <span className="badge-purple">SOCIAL SUPPORT</span>
-              <span className="text-[10px] text-slate-400">Target: Stress Isolation</span>
-            </div>
-            <h4 className="text-sm font-bold text-white mb-1">Caregiver Peer Check-In</h4>
-            <p className="text-xs text-slate-300 mb-3">Automated gentle prompt sent to Sarah (Sponsor/Caregiver) to initiate call.</p>
-            <button className="w-full py-2 bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-500/40 rounded-lg text-xs font-semibold transition">
-              Ping Caregiver
-            </button>
-          </div>
-
-          <div className="bg-slate-900/60 border border-amber-500/30 p-4 rounded-xl">
-            <div className="flex items-center justify-between mb-2">
-              <span className="badge-amber">ENVIRONMENTAL</span>
-              <span className="text-[10px] text-slate-400">Target: Geofence Risk</span>
-            </div>
-            <h4 className="text-sm font-bold text-white mb-1">Smart Safety Zone Reroute</h4>
-            <p className="text-xs text-slate-300 mb-3">GPS navigation alternative avoiding 2 high-risk trigger zones during commute.</p>
-            <button className="w-full py-2 bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-500/40 rounded-lg text-xs font-semibold transition">
-              Activate Safe Route
-            </button>
           </div>
         </div>
       </div>
