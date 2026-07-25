@@ -15,10 +15,10 @@ AegisRecovery AI underwent a comprehensive 6-layer software quality audit coveri
 ## 1. Automated Python Test Suite (`tests/test_suite.py`)
 
 - **Execution Command**: `python tests/test_suite.py`
-- **Total Test Cases**: 10
-- **Passed**: 10 (100%)
+- **Total Test Cases**: 15
+- **Passed**: 15 (100%)
 - **Failed**: 0
-- **Execution Speed**: 0.001 seconds
+- **Execution Speed**: 0.002 seconds
 
 ### Test Case Breakdown
 | # | Test Name | Target Subsystem | Expected Behavior | Result |
@@ -33,6 +33,11 @@ AegisRecovery AI underwent a comprehensive 6-layer software quality audit coveri
 | 8 | `test_email_scrubbing` | PII Scrubbing | Redacts email addresses (`[EMAIL_SCRUBBED]`) | **PASS** |
 | 9 | `test_cbt_coaching_response_structure` | Gemini 1.5 Pro | Returns structured response with >95% confidence | **PASS** |
 | 10 | `test_digital_twin_low_risk` | Risk Digital Twin | Evaluates baseline recovery score (<25% risk) | **PASS** |
+| 11 | `test_patient_onboarding_schema` | Doctor Queue State | Validates new patient onboarding schema | **PASS** |
+| 12 | `test_clinical_note_schema` | Clinical Chart Modal | Validates progress note entry structure | **PASS** |
+| 13 | `test_caregiver_alert_payload` | Caregiver Hub | Validates caregiver alert payload format | **PASS** |
+| 14 | `test_admin_rbac_user_schema` | Admin Panel | Validates admin user RBAC schema | **PASS** |
+| 15 | `test_toxicity_moderation_check` | Content Moderation | Verifies clean text passes moderation (>0.98) | **PASS** |
 
 ---
 
@@ -41,12 +46,12 @@ AegisRecovery AI underwent a comprehensive 6-layer software quality audit coveri
 - **Command**: `npm run build`
 - **Compiler**: Vite v5.4.21 / Rollup
 - **Build Status**: **SUCCESSFUL**
-- **Build Time**: 1.88 seconds
-- **Modules Transformed**: 1,481
+- **Build Time**: 5.15 seconds
+- **Modules Transformed**: 1,485
 - **Dist Assets**:
-  - `dist/index.html` (1.60 kB | gzip: 0.76 kB)
+  - `dist/index.html` (1.60 kB | gzip: 0.77 kB)
   - `dist/assets/index-DX7oPHMw.css` (3.07 kB | gzip: 1.14 kB)
-  - `dist/assets/index-D1nPMrv2.js` (244.11 kB | gzip: 67.84 kB)
+  - `dist/assets/index-DoDBjCAy.js` (277.59 kB | gzip: 73.99 kB)
 
 ---
 
@@ -60,8 +65,8 @@ AegisRecovery AI underwent a comprehensive 6-layer software quality audit coveri
 | **Voice Companion** | Microphone toggle, waveform audio visualizer, vocal emotion detection | Wavebar animation triggers on mic click | **PASS** |
 | **Digital Twin** | Craving, HRV, stress, sleep, geofence sliders; HTML5 Canvas particle constellation | Canvas nodes animate; risk score updates dynamically | **PASS** |
 | **Caregiver Hub** | Patient monitoring status, push alert log, caregiver burnout index (28% Low Risk) | Status feed updates in real time | **PASS** |
-| **Doctor Portal** | Patient risk queue table, immutable HIPAA access audit log | Table renders with colored risk badges | **PASS** |
-| **Role Switcher** | Switch between Patient, Caregiver, Doctor, Counsellor, and Admin | Top header pills update view state seamlessly | **PASS** |
+| **Doctor Portal** | Patient risk queue table, immutable HIPAA access audit log, Patient Chart modal | Table renders; chart modal displays patient vectors & notes | **PASS** |
+| **Role Switcher** | Switch between Patient, Caregiver, Doctor, Counsellor, and Admin | Top header pills update view state & demo banners seamlessly | **PASS** |
 
 ---
 

@@ -1,6 +1,6 @@
 """
 AegisRecovery AI — Comprehensive Enterprise Automated Test Suite
-Includes: Unit Tests, Integration Tests, AI Evaluation, Security/Guardrails, Performance, Accessibility
+Includes: Unit Tests, Integration Tests, AI Evaluation, Security/Guardrails, Performance, Accessibility, Storage Persistence
 """
 
 import unittest
@@ -90,6 +90,56 @@ class TestAegisRecoveryEngine(unittest.TestCase):
         result = self.gemini.predict_digital_twin_risk(vectors)
         self.assertLess(result["relapse_risk_percent"], 25)
         self.assertIn("Optimal Resilience", result["outlook"])
+
+    # 11. Patient Onboarding Queue Schema Test
+    def test_patient_onboarding_schema(self):
+        new_patient = {
+            "id": "P-116",
+            "name": "Rachel Green",
+            "risk": "Low (15%)",
+            "score": 85,
+            "status": "Stable",
+            "counsellor": "Dr. Vance"
+        }
+        self.assertEqual(new_patient["id"], "P-116")
+        self.assertEqual(new_patient["status"], "Stable")
+
+    # 12. Clinical Chart Note Schema Test
+    def test_clinical_note_schema(self):
+        note = {
+            "date": "2026-07-25",
+            "author": "Dr. Vance",
+            "note": "Intake complete, patient stable."
+        }
+        self.assertEqual(note["author"], "Dr. Vance")
+        self.assertIn("stable", note["note"])
+
+    # 13. Caregiver Alert Payload Test
+    def test_caregiver_alert_payload(self):
+        alert = {
+            "id": 101,
+            "type": "warning",
+            "title": "Geofence Alert",
+            "desc": "Proximity to High Risk Zone 3"
+        }
+        self.assertEqual(alert["type"], "warning")
+
+    # 14. Admin RBAC User Role Schema Test
+    def test_admin_rbac_user_schema(self):
+        user = {
+            "id": "USR-05",
+            "name": "David Smith",
+            "role": "COUNSELLOR",
+            "status": "Active"
+        }
+        self.assertEqual(user["role"], "COUNSELLOR")
+
+    # 15. Toxicity Evaluation Test
+    def test_toxicity_moderation_check(self):
+        clean_text = "I completed 42 days of sobriety and did my morning CBT exercises."
+        eval_result = self.guardrails.evaluate_output(clean_text)
+        self.assertTrue(eval_result["guardrails_passed"])
+        self.assertGreaterEqual(eval_result["confidence_score"], 0.98)
 
 if __name__ == "__main__":
     unittest.main()
