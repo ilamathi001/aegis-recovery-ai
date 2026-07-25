@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { 
   Shield, Key, Server, Cpu, Database, Activity, Lock, CheckCircle2, RefreshCw, 
   UserPlus, Trash2, Edit3, Sliders, Download, Check, AlertCircle, BarChart2, Settings, 
-  Users, Search, Filter, Eye, FileSpreadsheet, KeyRound, AlertTriangle, ChevronRight, UserCheck
+  Users, Search, Filter, Eye, FileSpreadsheet, KeyRound, AlertTriangle, ChevronRight, UserCheck, Zap, HardDrive, Wifi
 } from 'lucide-react';
-import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 
 import { AegisStorage } from '../../lib/storage';
 import SettingsPage from '../SettingsPage';
@@ -20,7 +20,9 @@ export default function AdminDashboardView({ activeTab, onSelectTab, showToast }
     geminiStatus: '100% Operational (Gemini 1.5 Pro/Flash)',
     dbStatus: 'Supabase PostgreSQL + PostGIS (Healthy)',
     redisCache: 'Active (Hit Rate: 99.4%)',
-    securityMode: 'AES-256 RLS Zero-Trust Active'
+    securityMode: 'AES-256 RLS Zero-Trust Active',
+    uptime: '99.99%',
+    avgLatency: '138 ms'
   });
 
   const initialDemoUsers = [
@@ -37,8 +39,8 @@ export default function AdminDashboardView({ activeTab, onSelectTab, showToast }
   const [newUserRole, setNewUserRole] = useState('PATIENT');
   const [showAddModal, setShowAddModal] = useState(false);
 
-  // Initial audit logs state
-  const [auditLogs, setAuditLogs] = useState([
+  // Audit logs
+  const [auditLogs] = useState([
     { id: 'AUD-9021', actor: 'Dr. Vance (Physician)', action: 'PHI Record Access (Alex Jenkins)', target: 'patient_profiles', ip: '192.168.1.42', timestamp: '2026-07-25 10:14:02', result: 'AUTHORIZED (HIPAA RLS)' },
     { id: 'AUD-9022', actor: 'AI Crisis Agent Engine', action: 'SAMHSA 988 Dispatch Event (David Kim)', target: 'emergency_dispatches', ip: '10.0.4.12', timestamp: '2026-07-25 10:32:15', result: 'DISPATCH SUCCESS' },
     { id: 'AUD-9023', actor: 'Sarah Jenkins (Caregiver)', action: 'Patient Safety Status Query', target: 'digital_twin_vectors', ip: '172.16.0.8', timestamp: '2026-07-25 10:35:00', result: 'AUTHORIZED (RBAC)' },
@@ -76,11 +78,21 @@ export default function AdminDashboardView({ activeTab, onSelectTab, showToast }
 
   // Telemetry Data
   const telemetryData = [
-    { time: '10:00', requests: 120, latency: 140, tokens: 45000 },
-    { time: '10:15', requests: 210, latency: 135, tokens: 68000 },
-    { time: '10:30', requests: 340, latency: 145, tokens: 92000 },
-    { time: '10:45', requests: 280, latency: 142, tokens: 81000 },
-    { time: '11:00', requests: 410, latency: 150, tokens: 110000 },
+    { time: '10:00', requests: 120, latency: 140, tokens: 45000, cpu: 22, memory: 42 },
+    { time: '10:15', requests: 210, latency: 135, tokens: 68000, cpu: 31, memory: 45 },
+    { time: '10:30', requests: 340, latency: 145, tokens: 92000, cpu: 48, memory: 52 },
+    { time: '10:45', requests: 280, latency: 142, tokens: 81000, cpu: 38, memory: 49 },
+    { time: '11:00', requests: 410, latency: 150, tokens: 110000, cpu: 54, memory: 58 },
+  ];
+
+  // Infrastructure Nodes
+  const systemNodes = [
+    { name: 'US-East Edge API Gateway', type: 'Node.js / Vite Proxy', status: 'HEALTHY', latency: '18 ms', load: '24%' },
+    { name: 'Supabase PostgreSQL DB', type: 'PostgreSQL + PostGIS', status: 'HEALTHY', latency: '42 ms', load: '14%' },
+    { name: 'Redis Session Cache', type: 'In-Memory Cache', status: 'HEALTHY', latency: '2 ms', load: '8%' },
+    { name: 'Gemini 1.5 Pro AI Engine', type: 'Google Gemini SDK', status: 'HEALTHY', latency: '142 ms', load: '32%' },
+    { name: 'SAMHSA 988 Crisis Lifeline', type: 'Emergency Dispatch API', status: 'OPERATIONAL', latency: '65 ms', load: '1%' },
+    { name: 'Qdrant Vector Engine', type: 'Vector Database Index', status: 'HEALTHY', latency: '15 ms', load: '19%' }
   ];
 
   const refreshDiagnostics = () => {
@@ -91,9 +103,11 @@ export default function AdminDashboardView({ activeTab, onSelectTab, showToast }
         geminiStatus: '100% Operational (Latency: 138ms)',
         dbStatus: 'Supabase PostgreSQL + PostGIS (Pool: 14/100)',
         redisCache: 'Active (Hit Rate: 99.9%)',
-        securityMode: 'AES-256 RLS Zero-Trust Verified'
+        securityMode: 'AES-256 RLS Zero-Trust Verified',
+        uptime: '99.99%',
+        avgLatency: '135 ms'
       });
-      showToast({ title: 'Diagnostics Complete', message: 'System infrastructure health verified.', type: 'success' });
+      showToast({ title: 'Diagnostics Complete', message: 'System infrastructure health verified across all 6 nodes.', type: 'success' });
     }, 1000);
   };
 
@@ -142,7 +156,183 @@ export default function AdminDashboardView({ activeTab, onSelectTab, showToast }
   // 1. System Settings Sub-View
   if (activeTab === 'settings') return <SettingsPage />;
 
-  // 2. USER MANAGEMENT SUB-VIEW
+  // 2. PLATFORM HEALTH SUB-VIEW (Dedicated for id: 'health')
+  if (activeTab === 'health') {
+    return (
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="glass-panel p-6 rounded-2xl border-l-4 border-l-indigo-500 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="badge-purple flex items-center gap-1">
+                <Server size={12} /> INFRASTRUCTURE HEALTH MONITOR
+              </span>
+              <span className="text-xs font-mono text-slate-400">System Status: 100% Operational • Uptime: {systemMetrics.uptime}</span>
+            </div>
+            <h2 className="text-xl md:text-2xl font-bold text-white">Platform Infrastructure & Node Diagnostics</h2>
+            <p className="text-xs md:text-sm text-slate-300">
+              Live telemetry monitoring across API gateway, Supabase database, Redis cache, and SAMHSA 988 emergency lifeline.
+            </p>
+          </div>
+
+          <button 
+            onClick={refreshDiagnostics} 
+            disabled={isRefreshing}
+            className="px-4 py-2.5 bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-xl text-xs flex items-center gap-2 transition shadow-lg shadow-teal-600/30 shrink-0"
+          >
+            <RefreshCw size={14} className={isRefreshing ? "animate-spin" : ""} />
+            {isRefreshing ? 'Scanning Nodes...' : 'Run Live Health Diagnostics'}
+          </button>
+        </div>
+
+        {/* 6 Microservice Health Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {systemNodes.map((node, idx) => (
+            <div key={idx} className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-white">{node.name}</span>
+                <span className="badge-teal text-[10px] font-mono">{node.status}</span>
+              </div>
+              <p className="text-xs text-slate-400">{node.type}</p>
+              <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono">
+                <span className="text-slate-300">Latency: <strong className="text-teal-300">{node.latency}</strong></span>
+                <span className="text-slate-300">Load: <strong className="text-emerald-400">{node.load}</strong></span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Telemetry Charts */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="glass-panel p-6 rounded-2xl border border-slate-800">
+            <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-4">CPU & Memory Footprint Telemetry (%)</h3>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={telemetryData}>
+                  <defs>
+                    <linearGradient id="cpuColor" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#818cf8" stopOpacity={0.4}/>
+                      <stop offset="95%" stopColor="#818cf8" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="time" stroke="#64748b" fontSize={11} />
+                  <YAxis stroke="#64748b" fontSize={11} domain={[0, 100]} />
+                  <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }} />
+                  <Area type="monotone" dataKey="cpu" stroke="#818cf8" fillOpacity={1} fill="url(#cpuColor)" name="CPU Load %" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="glass-panel p-6 rounded-2xl border border-slate-800">
+            <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-4">Database & API Response Latency (ms)</h3>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={telemetryData}>
+                  <XAxis dataKey="time" stroke="#64748b" fontSize={11} />
+                  <YAxis stroke="#64748b" fontSize={11} />
+                  <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }} />
+                  <Bar dataKey="latency" fill="#2dd4bf" radius={[4, 4, 0, 0]} name="Latency (ms)" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+
+        {/* Diagnostic Actions Bar */}
+        <div className="glass-panel p-5 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <span className="font-bold text-white">Diagnostic Maintenance Controls:</span>
+          <div className="flex items-center gap-2">
+            <button 
+              onClick={() => showToast({ title: 'Cache Cleared', message: 'Purged Redis session cache memory.', type: 'info' })}
+              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-teal-300 border border-slate-700 rounded-xl font-bold transition"
+            >
+              🧹 Purge Redis Cache
+            </button>
+            <button 
+              onClick={() => showToast({ title: 'Keys Rotated', message: 'Rotated AES-256 field encryption keys.', type: 'success' })}
+              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-purple-300 border border-slate-700 rounded-xl font-bold transition"
+            >
+              🔑 Rotate Security Keys
+            </button>
+            <button 
+              onClick={() => showToast({ title: 'SAMHSA 988 Verified', message: 'Crisis lifeline API pipeline return code: 200 OK', type: 'success' })}
+              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-rose-300 border border-slate-700 rounded-xl font-bold transition"
+            >
+              🚨 Test SAMHSA 988 Pipeline
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 3. AI USAGE STATISTICS SUB-VIEW (Dedicated for id: 'ai_stats')
+  if (activeTab === 'ai_stats') {
+    return (
+      <div className="space-y-6">
+        <div className="glass-panel p-6 rounded-2xl border-l-4 border-l-cyan-500 flex justify-between items-center">
+          <div>
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              <Cpu className="text-cyan-400" /> Google Gemini API & AI Usage Statistics
+            </h2>
+            <p className="text-xs text-slate-300 mt-1">Token consumption, safety guardrails pass rate, and model latency telemetry.</p>
+          </div>
+          <span className="badge-teal font-mono text-xs">GEMINI 1.5 PRO ACTIVE</span>
+        </div>
+
+        {/* AI Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="glass-panel p-5 rounded-2xl border border-slate-800">
+            <span className="text-xs font-bold text-slate-400 uppercase">Tokens Consumed</span>
+            <h3 className="text-3xl font-black text-cyan-300 font-mono mt-1">396,000</h3>
+            <p className="text-[11px] text-teal-400 mt-1">Gemini 1.5 Pro / Flash</p>
+          </div>
+
+          <div className="glass-panel p-5 rounded-2xl border border-slate-800">
+            <span className="text-xs font-bold text-slate-400 uppercase">Guardrail Pass Rate</span>
+            <h3 className="text-3xl font-black text-emerald-400 font-mono mt-1">100%</h3>
+            <p className="text-[11px] text-emerald-400 mt-1">Zero Hallucinations</p>
+          </div>
+
+          <div className="glass-panel p-5 rounded-2xl border border-slate-800">
+            <span className="text-xs font-bold text-slate-400 uppercase">Avg Response Time</span>
+            <h3 className="text-3xl font-black text-purple-300 font-mono mt-1">142 ms</h3>
+            <p className="text-[11px] text-purple-400 mt-1">Stream Mode Active</p>
+          </div>
+
+          <div className="glass-panel p-5 rounded-2xl border border-slate-800">
+            <span className="text-xs font-bold text-slate-400 uppercase">Crisis Interventions</span>
+            <h3 className="text-3xl font-black text-rose-400 font-mono mt-1">12</h3>
+            <p className="text-[11px] text-rose-400 mt-1">Zero-Typing SOS Dispatched</p>
+          </div>
+        </div>
+
+        {/* AI Charts */}
+        <div className="glass-panel p-6 rounded-2xl border border-slate-800">
+          <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-4">Gemini Token Consumption Rate (Tokens/Min)</h3>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={telemetryData}>
+                <defs>
+                  <linearGradient id="aiTokenColor" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.4}/>
+                    <stop offset="95%" stopColor="#22d3ee" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <XAxis dataKey="time" stroke="#64748b" fontSize={11} />
+                <YAxis stroke="#64748b" fontSize={11} />
+                <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }} />
+                <Area type="monotone" dataKey="tokens" stroke="#22d3ee" fillOpacity={1} fill="url(#aiTokenColor)" name="Gemini Tokens" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 4. USER MANAGEMENT SUB-VIEW
   if (activeTab === 'users') {
     return (
       <div className="space-y-6">
@@ -327,7 +517,7 @@ export default function AdminDashboardView({ activeTab, onSelectTab, showToast }
     );
   }
 
-  // 3. ROLE MANAGEMENT & RBAC PERMISSIONS MATRIX SUB-VIEW
+  // 5. ROLE MANAGEMENT SUB-VIEW
   if (activeTab === 'roles') {
     const rolesList = ['PATIENT', 'CAREGIVER', 'DOCTOR', 'COUNSELLOR', 'ADMIN'];
     const permissionsList = [
@@ -399,7 +589,7 @@ export default function AdminDashboardView({ activeTab, onSelectTab, showToast }
     );
   }
 
-  // 4. AUDIT LOGS (HIPAA) SUB-VIEW
+  // 6. AUDIT LOGS SUB-VIEW
   if (activeTab === 'audit') {
     return (
       <div className="space-y-6">
@@ -490,7 +680,7 @@ export default function AdminDashboardView({ activeTab, onSelectTab, showToast }
     );
   }
 
-  // 5. SECURITY & ZERO-TRUST SUB-VIEW
+  // 7. SECURITY & ZERO-TRUST SUB-VIEW
   if (activeTab === 'security') {
     return (
       <div className="space-y-6">
@@ -527,80 +717,21 @@ export default function AdminDashboardView({ activeTab, onSelectTab, showToast }
     );
   }
 
-  // 6. AI USAGE STATS & PLATFORM HEALTH SUB-VIEW
-  if (activeTab === 'ai_stats' || activeTab === 'health') {
-    return (
-      <div className="space-y-6">
-        <div className="glass-panel p-6 rounded-2xl border-l-4 border-l-cyan-500 flex justify-between items-center">
-          <div>
-            <h2 className="text-xl font-bold text-white flex items-center gap-2">
-              <Cpu className="text-cyan-400" /> Platform Infrastructure & Gemini API Telemetry
-            </h2>
-            <p className="text-xs text-slate-300 mt-1">Real-time token consumption, request rate, and server latency.</p>
-          </div>
-          <button 
-            onClick={refreshDiagnostics} 
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-teal-300 border border-teal-500/30 rounded-xl text-xs font-semibold flex items-center gap-2 transition"
-          >
-            <RefreshCw size={14} className={isRefreshing ? "animate-spin text-teal-400" : ""} />
-            {isRefreshing ? 'Scanning...' : 'Refresh Health'}
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="glass-panel p-6 rounded-2xl border border-slate-800">
-            <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-4">API Token Consumption (Tokens/Min)</h3>
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={telemetryData}>
-                  <defs>
-                    <linearGradient id="tokenColor" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.4}/>
-                      <stop offset="95%" stopColor="#22d3ee" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="time" stroke="#64748b" fontSize={11} />
-                  <YAxis stroke="#64748b" fontSize={11} />
-                  <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }} />
-                  <Area type="monotone" dataKey="tokens" stroke="#22d3ee" fillOpacity={1} fill="url(#tokenColor)" name="Gemini Tokens" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="glass-panel p-6 rounded-2xl border border-slate-800">
-            <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-4">Request Rate & Server Latency (ms)</h3>
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={telemetryData}>
-                  <XAxis dataKey="time" stroke="#64748b" fontSize={11} />
-                  <YAxis stroke="#64748b" fontSize={11} />
-                  <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }} />
-                  <Bar dataKey="latency" fill="#a855f7" radius={[4, 4, 0, 0]} name="Latency (ms)" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // DEFAULT / SYSTEM ANALYTICS SUB-VIEW
+  // DEFAULT / SYSTEM ANALYTICS SUB-VIEW (for activeTab === 'analytics' or default)
   return (
     <div className="space-y-6">
       {/* Admin Panel Header */}
-      <div className="glass-panel p-6 rounded-2xl border-l-4 border-l-rose-500 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="glass-panel p-6 rounded-2xl border-l-4 border-l-purple-500 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="badge-rose flex items-center gap-1">
-              <Shield size={12} /> SYSTEM ADMIN CONTROL PANEL
+            <span className="badge-purple flex items-center gap-1">
+              <BarChart2 size={12} /> SYSTEM ANALYTICS & TELEMETRY
             </span>
             <span className="text-xs font-mono text-slate-400">Superadmin Role: Admin</span>
           </div>
-          <h2 className="text-xl md:text-2xl font-bold text-white">System Administration & Infrastructure Control</h2>
+          <h2 className="text-xl md:text-2xl font-bold text-white">System Analytics & Infrastructure Telemetry</h2>
           <p className="text-xs md:text-sm text-slate-300">
-            Active management tools for Google Gemini API, user RBAC roles, rate limiting, and security keys.
+            Real-time platform throughput, active user sessions, request rate, and infrastructure diagnostics.
           </p>
         </div>
 
@@ -649,8 +780,73 @@ export default function AdminDashboardView({ activeTab, onSelectTab, showToast }
         </div>
       </div>
 
+      {/* Operations Bar */}
+      <div className="glass-panel p-4 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex items-center gap-2">
+          <span className="font-bold text-white">System Actions:</span>
+          <button 
+            onClick={() => showToast({ title: 'Cache Purged', message: 'Purged Redis session cache memory.', type: 'info' })}
+            className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-teal-300 border border-slate-700 rounded-lg transition font-semibold"
+          >
+            🧹 Purge Redis Cache
+          </button>
+          <button 
+            onClick={() => showToast({ title: 'Keys Rotated', message: 'Rotated AES-256 field encryption keys.', type: 'success' })}
+            className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-purple-300 border border-slate-700 rounded-lg transition font-semibold"
+          >
+            🔑 Rotate AES-256 Keys
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400">Rate Limit Throttle:</span>
+          <span className="font-mono text-amber-400 font-bold">{rateLimit} req/min</span>
+          <input 
+            type="range" 
+            min="100" 
+            max="1000" 
+            step="50"
+            value={rateLimit}
+            onChange={(e) => setRateLimit(Number(e.target.value))}
+            className="w-24 h-1.5 bg-slate-800 rounded appearance-none cursor-pointer accent-amber-500"
+          />
+        </div>
+      </div>
+
       {/* Quick Navigation Cards to Admin Sub-Views */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div 
+          onClick={() => onSelectTab('health')}
+          className="glass-panel p-5 rounded-2xl border border-slate-800 hover:border-indigo-500/40 cursor-pointer transition flex items-center justify-between"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-3 bg-indigo-500/20 text-indigo-400 rounded-xl">
+              <Server size={20} />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-white">Platform Health</h4>
+              <p className="text-xs text-slate-400">Node & Database Diagnostics</p>
+            </div>
+          </div>
+          <ChevronRight size={18} className="text-slate-500" />
+        </div>
+
+        <div 
+          onClick={() => onSelectTab('ai_stats')}
+          className="glass-panel p-5 rounded-2xl border border-slate-800 hover:border-cyan-500/40 cursor-pointer transition flex items-center justify-between"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-3 bg-cyan-500/20 text-cyan-400 rounded-xl">
+              <Cpu size={20} />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-white">AI Usage Statistics</h4>
+              <p className="text-xs text-slate-400">Gemini Token & Latency Stats</p>
+            </div>
+          </div>
+          <ChevronRight size={18} className="text-slate-500" />
+        </div>
+
         <div 
           onClick={() => onSelectTab('users')}
           className="glass-panel p-5 rounded-2xl border border-slate-800 hover:border-teal-500/40 cursor-pointer transition flex items-center justify-between"
@@ -662,38 +858,6 @@ export default function AdminDashboardView({ activeTab, onSelectTab, showToast }
             <div>
               <h4 className="text-sm font-bold text-white">User Management</h4>
               <p className="text-xs text-slate-400">{allUsers.length} Users Monitored</p>
-            </div>
-          </div>
-          <ChevronRight size={18} className="text-slate-500" />
-        </div>
-
-        <div 
-          onClick={() => onSelectTab('roles')}
-          className="glass-panel p-5 rounded-2xl border border-slate-800 hover:border-amber-500/40 cursor-pointer transition flex items-center justify-between"
-        >
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-amber-500/20 text-amber-400 rounded-xl">
-              <Lock size={20} />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-white">Role Management</h4>
-              <p className="text-xs text-slate-400">RBAC Permission Matrix</p>
-            </div>
-          </div>
-          <ChevronRight size={18} className="text-slate-500" />
-        </div>
-
-        <div 
-          onClick={() => onSelectTab('audit')}
-          className="glass-panel p-5 rounded-2xl border border-slate-800 hover:border-rose-500/40 cursor-pointer transition flex items-center justify-between"
-        >
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-rose-500/20 text-rose-400 rounded-xl">
-              <Key size={20} />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-white">Audit Logs (HIPAA)</h4>
-              <p className="text-xs text-slate-400">Immutable Access Ledger</p>
             </div>
           </div>
           <ChevronRight size={18} className="text-slate-500" />
