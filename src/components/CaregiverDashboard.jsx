@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Heart, AlertTriangle, Bell, UserCheck, MessageSquare, BookOpen, Clock, Activity, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, Heart, AlertTriangle, Bell, UserCheck, MessageSquare, BookOpen, Clock, Activity, CheckCircle2, TrendingUp, Download, Users, FileText } from 'lucide-react';
 
 export default function CaregiverDashboard() {
   const [patientStatus, setPatientStatus] = useState({
@@ -7,13 +7,13 @@ export default function CaregiverDashboard() {
     relationship: 'Loved One (Husband)',
     recoveryDays: 42,
     todayScore: 88,
-    status: 'Stable',
+    status: 'Stable / High Resilience',
     lastCheckIn: '10 mins ago via Mobile Voice App',
     currentLocation: 'Home (Safe Zone 1)'
   });
 
   const [alerts, setAlerts] = useState([
-    { id: 1, type: 'info', title: 'Morning Check-In Completed', desc: 'Alex completed morning mood journal with positive sentiment score (+0.82).', time: '8:30 AM' },
+    { id: 1, type: 'info', title: 'Morning Check-In Completed', desc: 'Alex completed morning mood journal with positive sentiment score (+0.88).', time: '8:30 AM' },
     { id: 2, type: 'warning', title: 'Geofence Trigger Alert (Resolved)', desc: 'Alex passed near High-Risk Zone 3 (Old Bar District). Smart Safety Zone suggested immediate reroute.', time: 'Yesterday 5:15 PM' },
     { id: 3, type: 'success', title: '40-Day Sobriety Milestone Achieved', desc: 'Alex celebrated 40 days of continuous recovery!', time: '2 days ago' }
   ]);
@@ -33,7 +33,7 @@ export default function CaregiverDashboard() {
           </div>
           <h2 className="text-xl md:text-2xl font-bold text-white">Caregiver & Family Support Hub</h2>
           <p className="text-xs md:text-sm text-slate-300">
-            Real-time status updates, caregiver burn-out prevention, and AI-guided communication boundaries.
+            Real-time patient progress monitoring, emergency alerts, weekly reports, and caregiver burnout prevention.
           </p>
         </div>
 
@@ -44,14 +44,14 @@ export default function CaregiverDashboard() {
         </div>
       </div>
 
-      {/* Patient Health Overview Card */}
+      {/* Patient Progress & Mood Trends Overview */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
         <div className="glass-panel p-5 rounded-2xl border border-slate-800 flex items-center gap-4">
           <div className="p-3.5 bg-teal-500/20 text-teal-400 rounded-xl">
             <UserCheck size={24} />
           </div>
           <div>
-            <p className="text-xs text-slate-400 font-semibold uppercase">Patient Monitored</p>
+            <p className="text-xs text-slate-400 font-semibold uppercase">Patient Progress</p>
             <h4 className="text-base font-bold text-white">{patientStatus.name}</h4>
             <p className="text-[11px] text-teal-400">{patientStatus.relationship}</p>
           </div>
@@ -62,7 +62,7 @@ export default function CaregiverDashboard() {
             <CheckCircle2 size={24} />
           </div>
           <div>
-            <p className="text-xs text-slate-400 font-semibold uppercase">Continuous Recovery</p>
+            <p className="text-xs text-slate-400 font-semibold uppercase">Continuous Sobriety</p>
             <h4 className="text-2xl font-black text-white font-mono">{patientStatus.recoveryDays} Days</h4>
             <p className="text-[11px] text-emerald-400">Milestone Unlocked!</p>
           </div>
@@ -70,36 +70,36 @@ export default function CaregiverDashboard() {
 
         <div className="glass-panel p-5 rounded-2xl border border-slate-800 flex items-center gap-4">
           <div className="p-3.5 bg-purple-500/20 text-purple-400 rounded-xl">
-            <Activity size={24} />
+            <TrendingUp size={24} />
           </div>
           <div>
-            <p className="text-xs text-slate-400 font-semibold uppercase">Today's Resilience</p>
-            <h4 className="text-2xl font-black text-white font-mono">{patientStatus.todayScore}/100</h4>
+            <p className="text-xs text-slate-400 font-semibold uppercase">Mood Trends</p>
+            <h4 className="text-2xl font-black text-white font-mono">+0.88 Positive</h4>
             <p className="text-[11px] text-slate-300">Status: {patientStatus.status}</p>
           </div>
         </div>
 
         <div className="glass-panel p-5 rounded-2xl border border-slate-800 flex items-center gap-4">
           <div className="p-3.5 bg-blue-500/20 text-blue-400 rounded-xl">
-            <Clock size={24} />
+            <FileText size={24} />
           </div>
           <div>
-            <p className="text-xs text-slate-400 font-semibold uppercase">Last Active Check-in</p>
-            <h4 className="text-xs font-bold text-white mt-1">{patientStatus.lastCheckIn}</h4>
-            <p className="text-[11px] text-slate-400">{patientStatus.currentLocation}</p>
+            <p className="text-xs text-slate-400 font-semibold uppercase">Weekly Report</p>
+            <h4 className="text-xs font-bold text-white mt-1">Week 6 Digest Ready</h4>
+            <p className="text-[11px] text-teal-400 cursor-pointer hover:underline">Download Report ↓</p>
           </div>
         </div>
       </div>
 
-      {/* Main Content Split: Alert Feed & Caregiver Self-Care */}
+      {/* Main Content Split: Emergency Alerts & Family Support Tools */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Real-time Alert Log */}
+        {/* Emergency Alert & Patient Feed */}
         <div className="lg:col-span-2 glass-panel p-6 rounded-2xl border border-slate-800">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
             <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
-              <Bell size={16} className="text-purple-400" /> Patient Activity & Safety Feed
+              <Bell size={16} className="text-rose-400" /> Emergency Alerts & Activity Feed
             </h3>
-            <span className="badge-teal">LIVE PUSH FEED</span>
+            <span className="badge-teal">REAL-TIME SMS PUSH</span>
           </div>
 
           <div className="space-y-3">
@@ -124,7 +124,7 @@ export default function CaregiverDashboard() {
           </div>
         </div>
 
-        {/* Caregiver Burn-Out Prevention & Boundaries */}
+        {/* Caregiver Burnout Index & Family Support Tools */}
         <div className="glass-panel p-6 rounded-2xl border border-slate-800 space-y-5">
           <div>
             <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider mb-2 flex items-center gap-2">
@@ -141,14 +141,14 @@ export default function CaregiverDashboard() {
                 <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${burnoutScore}%` }}></div>
               </div>
               <p className="text-[11px] text-slate-400">
-                You're maintaining healthy personal boundaries. Keep utilizing peer support groups!
+                You're maintaining healthy personal boundaries. Keep utilizing family support tools!
               </p>
             </div>
           </div>
 
           <div className="pt-3 border-t border-slate-800">
             <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2 flex items-center gap-2">
-              <BookOpen size={14} className="text-purple-400" /> AI-Guided Boundary Templates
+              <BookOpen size={14} className="text-purple-400" /> Family Support Tools & Boundary Guides
             </h4>
             
             <div className="space-y-2 text-xs">
@@ -159,6 +159,10 @@ export default function CaregiverDashboard() {
               <button className="w-full p-2.5 bg-slate-900/60 hover:bg-slate-800 text-slate-300 rounded-lg text-left border border-slate-800 transition flex items-center justify-between">
                 <span>"De-escalating heated confrontations"</span>
                 <span className="text-[10px] text-purple-400">Read Guide</span>
+              </button>
+              <button className="w-full p-2.5 bg-slate-900/60 hover:bg-slate-800 text-slate-300 rounded-lg text-left border border-slate-800 transition flex items-center justify-between">
+                <span>"Weekly Caregiver Peer Support Circle"</span>
+                <span className="text-[10px] text-purple-400">Join Call</span>
               </button>
             </div>
           </div>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
   Activity, AlertTriangle, Bot, Mic, Cpu, BookOpen, History, MapPin, 
-  Users, Shield, Settings, Heart, Zap, PhoneCall, Sparkles, ChevronRight, LogOut, CheckCircle2, UserCheck, Lock
+  Users, Shield, Settings, Heart, Zap, PhoneCall, Sparkles, ChevronRight, LogOut, CheckCircle2, UserCheck, Lock, Info, FileText, Calendar, BarChart2, Bell
 } from 'lucide-react';
 
 import EmergencyScreen from './components/EmergencyScreen';
@@ -28,6 +28,15 @@ export default function App() {
   const recoveryDays = 42;
   const recoveryScore = 88;
   const relapseRisk = 18;
+
+  // Role Demo Messages Specification
+  const roleDemoMessages = {
+    Patient: "Patient recovery journey-ai manage panrar. AI daily support kudukkudhu, mood analyse pannudhu, relapse prevent pannudhu.",
+    Caregiver: "Caregiver patient progress-ai monitor pannalam. Emergency vandha immediate alert receive pannuvanga.",
+    Doctor: "Doctor high-risk patients identify panni timely intervention plan pannuvanga.",
+    Counsellor: "Counsellor patient emotional progress paathu personalized counselling provide pannuvanga.",
+    Admin: "Admin complete platform-ai manage pannuvanga. Security, users, analytics ellam monitor pannuvanga."
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans selection:bg-teal-500 selection:text-white">
@@ -86,6 +95,24 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {/* Role Demo Banner Notification */}
+      <div className="bg-slate-900/90 border-b border-teal-500/30 px-4 py-2.5">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="badge-teal flex items-center gap-1">
+              <Info size={12} /> {userRole.toUpperCase()} ROLE DEMO
+            </span>
+            <p className="text-slate-200 font-medium italic">
+              "{roleDemoMessages[userRole]}"
+            </p>
+          </div>
+
+          <div className="hidden md:flex items-center gap-2 text-[11px] text-slate-400">
+            <span>Switch Role Above ↗</span>
+          </div>
+        </div>
+      </div>
 
       {/* Main Content Layout */}
       <div className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 lg:p-8 flex flex-col lg:flex-row gap-6">
@@ -221,7 +248,7 @@ export default function App() {
           {isOnboarding ? (
             <OnboardingFlow onComplete={() => setIsOnboarding(false)} />
           ) : activeTab === 'dashboard' ? (
-            /* Dashboard Executive View */
+            /* Dashboard Executive View (Patient View) */
             <div className="space-y-6">
               {/* Hero Banner */}
               <div className="glass-panel p-6 md:p-8 rounded-2xl border-l-4 border-l-teal-500 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
@@ -256,18 +283,18 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Key Quick Metric Gauges */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Patient Features Grid: Daily Goals & Quick Access */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div 
                   onClick={() => setActiveTab('twin')}
                   className="glass-panel p-5 rounded-2xl border border-slate-800 hover:border-teal-500/40 cursor-pointer transition"
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-slate-400 uppercase">Daily Resilience Score</span>
+                    <span className="text-xs font-bold text-slate-400 uppercase">Recovery Score</span>
                     <span className="badge-teal">TOP 10%</span>
                   </div>
                   <div className="text-3xl font-black text-emerald-400 font-mono">{recoveryScore}/100</div>
-                  <p className="text-xs text-slate-400 mt-1">Calculated via HRV, Sleep, & Stress Vectors</p>
+                  <p className="text-xs text-slate-400 mt-1">Calculated via HRV & Sleep</p>
                 </div>
 
                 <div 
@@ -275,23 +302,35 @@ export default function App() {
                   className="glass-panel p-5 rounded-2xl border border-slate-800 hover:border-teal-500/40 cursor-pointer transition"
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-slate-400 uppercase">Predicted Relapse Risk</span>
+                    <span className="text-xs font-bold text-slate-400 uppercase">Relapse Risk</span>
                     <span className="badge-teal text-[10px]">LOW RISK</span>
                   </div>
                   <div className="text-3xl font-black text-teal-300 font-mono">{relapseRisk}% Risk</div>
-                  <p className="text-xs text-slate-400 mt-1">Continuous ML Neural Twin Prediction</p>
+                  <p className="text-xs text-slate-400 mt-1">Continuous ML Twin Prediction</p>
                 </div>
 
                 <div 
-                  onClick={() => setActiveTab('caregiver')}
+                  onClick={() => setActiveTab('chat')}
                   className="glass-panel p-5 rounded-2xl border border-slate-800 hover:border-teal-500/40 cursor-pointer transition"
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-slate-400 uppercase">Caregiver Network</span>
-                    <span className="badge-purple">CONNECTED</span>
+                    <span className="text-xs font-bold text-slate-400 uppercase">AI Recovery Chat</span>
+                    <span className="badge-teal">GEMINI 1.5</span>
                   </div>
-                  <div className="text-base font-bold text-white mt-1">Sarah Jenkins (Wife)</div>
-                  <p className="text-xs text-slate-400 mt-1">Last Sync: 10 mins ago via Mobile</p>
+                  <div className="text-sm font-bold text-white mt-1">CBT Urge Surfing Active</div>
+                  <p className="text-xs text-slate-400 mt-1">Tap to chat with AI Coach</p>
+                </div>
+
+                <div 
+                  onClick={() => setActiveTab('journal')}
+                  className="glass-panel p-5 rounded-2xl border border-slate-800 hover:border-teal-500/40 cursor-pointer transition"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold text-slate-400 uppercase">Daily Goals</span>
+                    <span className="badge-purple">2/3 DONE</span>
+                  </div>
+                  <div className="text-sm font-bold text-white mt-1">Morning CBT Reset Complete</div>
+                  <p className="text-xs text-slate-400 mt-1">Tap to view Recovery Journal</p>
                 </div>
               </div>
 
