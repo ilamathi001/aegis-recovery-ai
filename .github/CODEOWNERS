@@ -1,0 +1,7 @@
+# Global Codeowners
+*       @ilamathi001
+
+# Core AI & Safety Guardrails
+/ai_engine/ @ilamathi001
+/backend/   @ilamathi001
+/src/       @ilamathi001
