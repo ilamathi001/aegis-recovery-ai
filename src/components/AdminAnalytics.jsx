@@ -1,12 +1,72 @@
-import React from 'react';
-import { Users, Shield, FileText, Activity, AlertTriangle, TrendingUp, CheckCircle2, Lock, Eye } from 'lucide-react';
+import React, { useState } from 'react';
+import { Users, Shield, FileText, Activity, AlertTriangle, TrendingUp, CheckCircle2, Lock, Eye, X, Heart, Zap, Layers, Download, Check, Plus } from 'lucide-react';
 
 export default function AdminAnalytics() {
+  const [selectedPatientChart, setSelectedPatientChart] = useState(null);
+  const [clinicalNotes, setClinicalNotes] = useState([
+    { date: '2026-07-24', author: 'Dr. Vance', note: 'Patient reports mild craving spike during evening commute. Recommended CBT 4-7-8 somatic grounding exercise.' },
+    { date: '2026-07-20', author: 'Sarah Miller, LMFT', note: 'Caregiver alignment session completed. Sarah Jenkins confirmed strong home support network.' }
+  ]);
+  const [newNote, setNewNote] = useState('');
+  const [notice, setNotice] = useState('');
+
   const patientCohort = [
-    { id: 'P-104', name: 'Alex Jenkins', risk: 'Low (18%)', score: 88, status: 'Stable', counsellor: 'Dr. Vance', lastActive: '10m ago' },
-    { id: 'P-109', name: 'Marcus Brody', risk: 'Elevated (58%)', score: 42, status: 'Early Intervention', counsellor: 'Dr. Vance', lastActive: '1h ago' },
-    { id: 'P-112', name: 'Elena Rostova', risk: 'Low (12%)', score: 94, status: 'Stable', counsellor: 'Sarah Miller, LMFT', lastActive: '3h ago' },
-    { id: 'P-115', name: 'David Kim', risk: 'High (76%)', score: 24, status: 'Crisis Agent Triggered', counsellor: 'Dr. Vance', lastActive: '2m ago' }
+    { 
+      id: 'P-104', 
+      name: 'Alex Jenkins', 
+      risk: 'Low (18%)', 
+      score: 88, 
+      status: 'Stable', 
+      counsellor: 'Dr. Vance', 
+      lastActive: '10m ago',
+      hrv: '62 ms',
+      sleep: '7.5 hrs',
+      stress: '40/100',
+      craving: '35/100',
+      milestone: '42 Days Continuous Sobriety'
+    },
+    { 
+      id: 'P-109', 
+      name: 'Marcus Brody', 
+      risk: 'Elevated (58%)', 
+      score: 42, 
+      status: 'Early Intervention', 
+      counsellor: 'Dr. Vance', 
+      lastActive: '1h ago',
+      hrv: '41 ms',
+      sleep: '5.0 hrs',
+      stress: '72/100',
+      craving: '68/100',
+      milestone: '14 Days Sobriety'
+    },
+    { 
+      id: 'P-112', 
+      name: 'Elena Rostova', 
+      risk: 'Low (12%)', 
+      score: 94, 
+      status: 'Stable', 
+      counsellor: 'Sarah Miller, LMFT', 
+      lastActive: '3h ago',
+      hrv: '78 ms',
+      sleep: '8.2 hrs',
+      stress: '20/100',
+      craving: '15/100',
+      milestone: '90 Days Sobriety'
+    },
+    { 
+      id: 'P-115', 
+      name: 'David Kim', 
+      risk: 'High (76%)', 
+      score: 24, 
+      status: 'Crisis Agent Triggered', 
+      counsellor: 'Dr. Vance', 
+      lastActive: '2m ago',
+      hrv: '28 ms',
+      sleep: '3.5 hrs',
+      stress: '90/100',
+      craving: '85/100',
+      milestone: '5 Days Sobriety'
+    }
   ];
 
   const auditLogs = [
@@ -14,6 +74,17 @@ export default function AdminAnalytics() {
     { id: 'AUD-9022', actor: 'AI Crisis Agent Engine', action: 'SAMHSA 988 Dispatch Event (David Kim)', timestamp: '2026-07-25 10:32:15', result: 'SUCCESSFUL DISPATCH' },
     { id: 'AUD-9023', actor: 'Sarah Jenkins (Caregiver)', action: 'Patient Safety Status Query', timestamp: '2026-07-25 10:35:00', result: 'AUTHORIZED (RBAC Role: Caregiver)' }
   ];
+
+  const handleAddNote = () => {
+    if (!newNote.trim()) return;
+    setClinicalNotes([
+      { date: new Date().toISOString().split('T')[0], author: 'Dr. Vance (Attending)', note: newNote },
+      ...clinicalNotes
+    ]);
+    setNewNote('');
+    setNotice('✓ Added clinical progress note to chart.');
+    setTimeout(() => setNotice(''), 3000);
+  };
 
   return (
     <div className="space-y-6">
@@ -28,7 +99,7 @@ export default function AdminAnalytics() {
           </div>
           <h2 className="text-xl md:text-2xl font-bold text-white">Population Health & Clinical Risk Dashboard</h2>
           <p className="text-xs md:text-sm text-slate-300">
-            Real-time population risk stratification, patient escalation queue, and immutable HIPAA access logs.
+            Real-time population risk stratification, patient escalation queue, interactive chart viewer, and HIPAA access logs.
           </p>
         </div>
       </div>
@@ -107,8 +178,11 @@ export default function AdminAnalytics() {
                   </td>
                   <td className="py-3 px-3 text-slate-300">{p.counsellor}</td>
                   <td className="py-3 px-3">
-                    <button className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-teal-300 border border-slate-700 rounded text-[11px] font-semibold transition flex items-center gap-1">
-                      <Eye size={12} /> Chart
+                    <button 
+                      onClick={() => setSelectedPatientChart(p)}
+                      className="px-3 py-1 bg-teal-600/30 hover:bg-teal-600/50 text-teal-200 border border-teal-500/40 rounded text-[11px] font-semibold transition flex items-center gap-1 shadow-sm"
+                    >
+                      <Eye size={12} /> View Chart
                     </button>
                   </td>
                 </tr>
@@ -144,6 +218,116 @@ export default function AdminAnalytics() {
           ))}
         </div>
       </div>
+
+      {/* Patient Clinical Chart Modal Overlay */}
+      {selectedPatientChart && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="glass-panel max-w-2xl w-full p-6 rounded-2xl border border-teal-500/40 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+            {/* Modal Header */}
+            <div className="flex items-start justify-between border-b border-slate-800 pb-4">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="badge-teal text-[10px]">CLINICAL CHART #{selectedPatientChart.id}</span>
+                  <span className="text-xs font-mono text-emerald-400">{selectedPatientChart.milestone}</span>
+                </div>
+                <h3 className="text-xl font-black text-white">{selectedPatientChart.name}</h3>
+                <p className="text-xs text-slate-400">Attending: {selectedPatientChart.counsellor} • Status: {selectedPatientChart.status}</p>
+              </div>
+
+              <button 
+                onClick={() => setSelectedPatientChart(null)}
+                className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-lg transition"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Notice Toast */}
+            {notice && (
+              <div className="p-2.5 bg-teal-950 border border-teal-500/50 rounded-lg text-xs text-teal-200 font-mono">
+                {notice}
+              </div>
+            )}
+
+            {/* Biometric Vectors Grid */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+              <div className="p-3 bg-slate-900/80 border border-slate-800 rounded-xl">
+                <span className="text-slate-400 text-[10px] uppercase font-bold flex items-center gap-1">
+                  <Heart size={12} className="text-rose-400" /> HRV Vector
+                </span>
+                <p className="text-lg font-bold text-white font-mono mt-1">{selectedPatientChart.hrv}</p>
+              </div>
+
+              <div className="p-3 bg-slate-900/80 border border-slate-800 rounded-xl">
+                <span className="text-slate-400 text-[10px] uppercase font-bold flex items-center gap-1">
+                  <Layers size={12} className="text-blue-400" /> REM Sleep
+                </span>
+                <p className="text-lg font-bold text-white font-mono mt-1">{selectedPatientChart.sleep}</p>
+              </div>
+
+              <div className="p-3 bg-slate-900/80 border border-slate-800 rounded-xl">
+                <span className="text-slate-400 text-[10px] uppercase font-bold flex items-center gap-1">
+                  <Activity size={12} className="text-purple-400" /> Cortisol Stress
+                </span>
+                <p className="text-lg font-bold text-white font-mono mt-1">{selectedPatientChart.stress}</p>
+              </div>
+
+              <div className="p-3 bg-slate-900/80 border border-slate-800 rounded-xl">
+                <span className="text-slate-400 text-[10px] uppercase font-bold flex items-center gap-1">
+                  <Zap size={12} className="text-amber-400" /> Craving Index
+                </span>
+                <p className="text-lg font-bold text-white font-mono mt-1">{selectedPatientChart.craving}</p>
+              </div>
+            </div>
+
+            {/* Add Clinical Note Section */}
+            <div className="space-y-3 pt-2 border-t border-slate-800">
+              <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider">Add Clinical Progress Note</h4>
+              <div className="flex gap-2">
+                <input 
+                  type="text" 
+                  placeholder="Enter physician note or intervention plan..." 
+                  value={newNote}
+                  onChange={(e) => setNewNote(e.target.value)}
+                  className="flex-1 bg-slate-950 border border-slate-800 focus:border-teal-500 rounded-xl px-3 py-2 text-xs text-white"
+                />
+                <button 
+                  onClick={handleAddNote}
+                  className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-xl text-xs flex items-center gap-1 transition shrink-0"
+                >
+                  <Plus size={14} /> Add Note
+                </button>
+              </div>
+
+              {/* Progress Notes Timeline */}
+              <div className="space-y-2 mt-3">
+                {clinicalNotes.map((n, idx) => (
+                  <div key={idx} className="p-3 bg-slate-900/60 border border-slate-800 rounded-xl text-xs space-y-1">
+                    <div className="flex justify-between text-[11px]">
+                      <span className="font-bold text-teal-300">{n.author}</span>
+                      <span className="font-mono text-slate-500">{n.date}</span>
+                    </div>
+                    <p className="text-slate-300 leading-relaxed">{n.note}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Chart Modal Footer Actions */}
+            <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
+              <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1">
+                <Lock size={12} className="text-emerald-400" /> AES-256 RLS Chart Encrypted
+              </span>
+              <button 
+                onClick={() => setSelectedPatientChart(null)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-xl transition"
+              >
+                Close Chart
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
