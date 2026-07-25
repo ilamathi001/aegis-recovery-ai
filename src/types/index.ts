@@ -73,6 +73,59 @@ export interface CaregiverAlert {
   isUserSaved?: boolean;
 }
 
+export interface EncouragementPing {
+  id: string | number;
+  sender: string;
+  recipient: string;
+  message: string;
+  sticker?: string;
+  audioUrl?: string;
+  timestamp: string;
+  isRead: boolean;
+  isUserSaved?: boolean;
+}
+
+export interface PlatformHealth {
+  service: string;
+  status: 'Operational' | 'Degraded' | 'Offline';
+  latencyMs: number;
+  uptimePercent: number;
+}
+
+export interface AIUsageStat {
+  model: string;
+  totalTokens: number;
+  requestsCount: number;
+  avgLatencyMs: number;
+  costEstimateUsd: number;
+}
+
+export interface UserManagementRecord {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  status: 'Active' | 'Suspended' | 'Pending';
+  mfa: 'Enabled' | 'Disabled';
+  isDemo?: boolean;
+}
+
+export interface RolePermission {
+  role: UserRole;
+  allowedActions: string[];
+  restrictedRoutes: string[];
+}
+
+export interface CounsellorReport {
+  id: string;
+  patientName: string;
+  counsellorName: string;
+  sessionDate: string;
+  keyInsights: string[];
+  riskForecast: string;
+  recommendedInterventions: string[];
+}
+
 export interface AuditLogEntry {
   id: string;
   actor: string;
@@ -80,3 +133,12 @@ export interface AuditLogEntry {
   timestamp: string;
   result: string;
 }
+
+export interface EmergencyPayload {
+  patientId: string;
+  gpsCoordinates: { lat: number; lng: number };
+  timestamp: string;
+  resilienceScoreAtTrigger: number;
+  contactsNotified: string[];
+}
+
